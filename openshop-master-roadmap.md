@@ -115,7 +115,7 @@ Evaluated in `openshop-global-launch-readiness-report.md`; summary:
 | 6 | Backups and restoration tested | **PASS (local)** [RUN Stage B] — drill also green remotely at G9 (run 43197912861, migration-suite step success, §17) |
 | 7 | Upgrades/deployment documented and reproducible | **PASS (local)** [RUN — stage milestone G7, gap G8] — `docs/DEPLOYMENT.md` + `docs/UPGRADING.md` written from a **tested** clean installation (isolated copy, fresh database, every step's exit code recorded, roadmap §9). Upgrade mechanisms tested (idempotent `db:migrate`, backup → restore rollback, service resume). Explicitly [NOT TESTED]: reverse proxy/TLS/process manager, N→N+1 upgrade (single version → G10). **Reproducibility re-proven at G10-B (2026-11-07, §11): full build + 218/218 tests reproduced from an isolated clean copy; Turbo cache restore of build artifacts proven file-for-file against cache manifests** |
 | 8 | Storefront/admin accessible and responsive | UNVERIFIED (G10) |
-| 9 | Automated tests catch regressions | **PASS (313 tests after G2, 2026-11-12: unit 258 [backend 171 incl. +81 G2 + storefront 87] + HTTP 47 incl. +13 G2 + migration/backup 8 — was 219 at G10-F; CI wired — five-suite migration gap found and fixed at G10-A §10, **committed, pushed and remotely verified green 2026-11-12: run 43197912861, checks ×2 + integration all success, §17 — G9 closed**; **local evidence now 342 after G16, 2026-11-14: unit 287 [backend 192 + storefront 95] + HTTP 47 + migrate 8 — G16 work uncommitted, remote CI verifies 313 until authorized, §19;** **344 after G2-G, 2026-12-05: unit 292 [backend 194 incl. +2 reconcile regression + storefront 95] + HTTP 47 + migrate 8, all exit 0 — uncommitted, remote CI still verifies the committed 313)** |
+| 9 | Automated tests catch regressions | **PASS (313 tests after G2, 2026-11-12: unit 258 [backend 171 incl. +81 G2 + storefront 87] + HTTP 47 incl. +13 G2 + migration/backup 8 — was 219 at G10-F; CI wired — five-suite migration gap found and fixed at G10-A §10, **committed, pushed and remotely verified green 2026-11-12: run 43197912861, checks ×2 + integration all success, §17 — G9 closed**; **local evidence now 342 after G16, 2026-11-14: unit 287 [backend 192 + storefront 95] + HTTP 47 + migrate 8 — G16 work uncommitted at the time, remote CI verified 313 until the 2026-12-14 push, §19;** **344 after G2-G, 2026-12-05: unit 292 [backend 194 incl. +2 reconcile regression + storefront 95] + HTTP 47 + migrate 8, all exit 0 — committed and pushed 2026-12-14 as `b95a2f4`; remote CI green run 49295235132 (3/3 jobs), job logs confirm 194 unit + 9/9 storefront files + 47 HTTP + 8 migrate remotely [RUN])** |
 | 10 | Public releases verifiable and supportable | **PARTIAL** — release engineering exists on paper since G10-C §12 (root `version`/`license`, CHANGELOG seed, docs/RELEASING.md versioning + support policy + blocking release checklist), and G10-E (2026-11-08) **dry-ran that checklist end-to-end** (§14.2: every step PASS/BLOCKED/NOT TESTED with evidence — first blocker was gate 3 itself, **cleared at G2-G 2026-12-05**), but **zero tags/releases have ever been cut**, remote CI now **verified green (G9, 2026-11-12 — run 43197912861, §17)**, and the dry-run surfaced an audit blocker (3 records, §14.3 — **remediated at G10-F, back to the acknowledged 1 low record, §15.2**); PASS requires one release executed through RELEASING §6 |
 | 11 | License and costs transparent | PARTIAL (MIT file ✓, `license: "MIT"` added to root package.json at G10-C §12, **committed at G9 (`9642f05`) 2026-11-12**; costs documented in README/ADOPTION) |
 | 12 | Independent users complete merchant journey | UNVERIFIED (no external testers) |
@@ -124,7 +124,12 @@ Evaluated in `openshop-global-launch-readiness-report.md`; summary:
 make it so — and the feed has since drifted back to **3 records (1 low +
 2 moderates) as of G10-E, 2026-11-08** (§14.3), **since re-mediated at
 G10-F (2026-11-09) to 1 record — the unfixable `deepmerge` low (§15.2)**,
-which does not change the verdict either. Gate 3 moved FAIL → PASS
+**and has drifted again to 22 production instances / 21 records (1 critical
++ 6 high + 14 moderate + 1 low) as of 2026-12-14 — new upstream advisories
+against unchanged pins, remediation pending explicit approval, recorded in
+`docs/SECURITY_ADVISORIES.md`; this blocks any release (RELEASING §6.5,
+audit step blocking on tag refs) and keeps gate 10 PARTIAL**, which does
+not change the verdict either. Gate 3 moved FAIL → PASS
 (local, test-mode) at G2-G (2026-12-05, 6/6 — live mode, 3DS/redirect and
 disputes still UNTESTED); gate 10 is PARTIAL (release engineering exists
 and was dry-run-proven at §14, but zero releases cut — remote CI now
@@ -1333,6 +1338,16 @@ assertion weakened).
 
 ### 14.2 RELEASING §6 dry-run status — all ten steps
 
+**[Dry-run record as executed 2026-11-08; statuses below are that date's.
+Superseded since: G9 (2026-11-12) made remote CI green — step 3 satisfied;
+G14 (2026-11-13) closed `CODE_OF_CONDUCT` — step 7's governance item done;
+G2-G (2026-12-05) cleared gate 3 (PASS, local, test-mode) — step 1's
+gate-3 condition met; the G10 and G16+G2-G trees were pushed (`9642f05`,
+`b95a2f4`) — step 2 satisfied as of those dates; and the audit worsened to
+22 production records (2026-12-14) — step 5's blocker is now larger, see
+`docs/SECURITY_ADVISORIES.md`. Current §6 status lives in
+`docs/RELEASING.md` and the readiness report.]**
+
 | # | Step | Status | Evidence |
 | --- | --- | --- | --- |
 | 1 | Gate review (gate 3 must PASS) | **BLOCKED** | gate 3 **FAIL** (simulated payments); gates 8/12 UNVERIFIED; gate 10 PARTIAL — the checklist's first item already stops the release |
@@ -2107,8 +2122,9 @@ committed 313 until authorized); verdict stays NOT LAUNCH-READY.** G9
 passing does not change Gate 3.
 **[Superseded 2026-12-05: G2-G executed, 6/6 PASS, test mode — Gate 3
 now PASS (local, test-mode), gate 9 local evidence now 344 (unit 194 +
-storefront 95 + HTTP 47 + migrate 8), still uncommitted; verdict stays
-NOT LAUNCH-READY on gates 8/12 UNVERIFIED and 10/11 PARTIAL.]**
+storefront 95 + HTTP 47 + migrate 8) — committed and pushed 2026-12-14 as
+`b95a2f4`, remote CI green run 49295235132 (3/3 jobs, counts matching);
+verdict stays NOT LAUNCH-READY on gates 8/12 UNVERIFIED and 10/11 PARTIAL.]**
 
 ### 19.5 What remains
 
@@ -2117,4 +2133,9 @@ NOT LAUNCH-READY on gates 8/12 UNVERIFIED and 10/11 PARTIAL.]**
   mode; `docs/G2_SANDBOX_VALIDATION.md`).** Still open under G2: live mode,
   3DS/redirect, G2-H settlement/disputes/payouts — all `[NOT TESTED]`.
 - G4 RBAC, G6 Redis, G7 webhooks, G12 i18n, G15 — per §2.
-- Commit/push of the G16 + G2-G tree — awaiting explicit user authorization.
+- ~~Commit/push of the G16 + G2-G tree — awaiting explicit user
+  authorization.~~ **Done 2026-12-14: commit `b95a2f4` (35 files,
+  +3940/−209) authorized and pushed `40b5298..b95a2f4 main -> main`; run
+  [`49295235132`](https://github.com/Anismansuri03/openshop/actions/runs/49295235132)
+  green 3/3 (`checks` ×2 + `integration`) with remote counts matching
+  local [RUN — GitHub Actions API + job logs].**

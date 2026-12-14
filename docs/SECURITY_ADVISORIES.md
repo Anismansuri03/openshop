@@ -116,11 +116,13 @@ deployment (Medusa backend + Next.js storefront, no custom OTLP exporter).
   3. A pnpm `patched:` override once a fork exists — rejected for now as
      over-engineering for a low-severity, non-reachable-in-default-config issue.
 - This is **one** reason `pnpm audit --prod` exits **1** — and since the
-  G10-F remediation (2026-11-09) it is the **only** record: the count went
+  G10-F remediation (2026-11-09) it was the **only** record: the count went
   1 → 3 at the G10-E re-run (2026-11-08, this residual plus two new
   moderates, next section) → **1 again at G10-F** after the approved
   selector override (G10-F section below). The exit code is recorded
-  honestly and not suppressed.
+  honestly and not suppressed. **[Superseded 2026-12-14: the feed now
+  reports 22 production instances across 21 records — `deepmerge` itself
+  has vanished from the feed; see the G2-G follow-up section above.]**
 
 ## G10-E update (2026-11-08): feed drift — 1 → 3 records
 
@@ -195,6 +197,80 @@ it at runtime. Lockfile `settings.overrides` records the selector
 the unfixable `deepmerge` low above (unchanged exposure assessment). The two
 moderates that had pushed the count outside the "1 low acceptable"
 acknowledgment are gone; nothing was dismissed, filtered, or downgraded.
+
+## G2-G follow-up update (2026-12-14): feed drift — 1 → 22 production records
+
+Recorded during the authorized G16+G2-G commit/push cycle (commit `b95a2f4`,
+run [`49295235132`](https://github.com/Anismansuri03/openshop/actions/runs/49295235132)):
+GitHub's push response reported *"24 vulnerabilities ... (6 high, 17 moderate,
+1 low)"*, and local re-runs confirmed a **large regression versus the G10-F
+state caused entirely by advisories published upstream after 2026-11-09** —
+no dependency was added or changed by the G16/G2-G work (both milestones are
+code/docs only; lockfile untouched).
+
+| Metric | G10-F (2026-11-09) | Now (2026-12-14) |
+| --- | --- | --- |
+| `pnpm audit --prod` metadata instances | 1 (0/0/0/1) | **22 (1 critical / 6 high / 14 moderate / 1 low)** — exit **1** |
+| distinct production advisory records | 1 (`deepmerge`) | **21** (one advisory affects two resolved versions) |
+| `pnpm audit` (all dependencies) | — | 26 instances (1/8/16/1) across 24 distinct advisories — exit **1** |
+
+### All 21 production advisory records — OPEN, no fix applied
+
+Columns: severity · GHSA · package · vulnerable → fixed · audit path and note.
+
+| Severity | Advisory | Package | Range → fix | Audit path (sample) |
+| --- | --- | --- | --- | --- |
+| CRITICAL | GHSA-ghv9-86vm-4v8m | `cross-spawn` | >=7.0.0 <7.1.0 → >=7.1.0 | `@medusajs/cli > execa > cross-spawn` — command injection on Windows when spawning batch files |
+| HIGH | GHSA-m6qr-m48x-3xhh | `cross-spawn` | >=7.0.4 <7.1.0 → >=7.1.0 | same path — argument injection via backslashes before a domain |
+| HIGH | GHSA-w3gc-668g-rf8f | `cross-spawn` | >=7.0.0 <7.1.1 → >=7.1.1 | same path — command injection when the command is not properly quoted |
+| HIGH | GHSA-cf2h-pxjq-68xw | `minimatch` | >=11.0.0 <=11.0.6 → >=11.0.7 | `@medusajs/cli > glob > minimatch` — quadratic compile time on long wildcards |
+| HIGH | GHSA-2rq8-3rm6-2w8f | `react-router` | >=7.0.0 <7.18.5 → >=7.18.5 | `apps/backend > react-router-dom > react-router` — unauthenticated DoS via unbounded route matching |
+| HIGH | GHSA-qhgm-jj2j-75wj | `react-router` | >=7.0.0 <7.18.5 → >=7.18.5 | same — prototype pollution via vendored turbo-stream deserialization |
+| HIGH | GHSA-x8j4-g9rr-8j87 | `react-router` | >=6.0.0 <7.18.3 → >=7.18.3 | same — polynomial ReDoS in `matchPath`/`matchRoutes` trailing |
+| MODERATE | GHSA-qxr8-q827-836c | `glob` | >=13.0.5 <=14.0.5 → >=14.0.6 | `@medusajs/cli > glob` — `ignore` patterns lack the `braceExpandMax` limit |
+| MODERATE | GHSA-c6wh-w8c3-cv3g | `glob` | <=14.0.5 → >=14.0.6 | same — absolute `ignore` pattern silently bypassed with `root`/`cwd` |
+| MODERATE | GHSA-6jcc-5g8w-32mx | `i18next` | <26.3.4 → >=26.3.4 | `@medusajs/dashboard > i18next` — `deepExtend` recurses into inherited built-ins |
+| MODERATE | GHSA-c859-jr93-m5j4 | `minimatch` | >=7.4.0 <=11.0.7 → >=11.0.8 | `@medusajs/cli > glob > minimatch` — `escape()` output mismatch |
+| MODERATE | GHSA-hqmv-qgp3-jx75 | `minimatch` | >=11.0.3 <=11.0.7 → >=11.0.8 | same — global pattern cache retains large expansions (memory) |
+| MODERATE | GHSA-7qx7-33qx-rqx2 | `next` | >=15.0.0 <=15.5.28 → >=15.5.29 | `apps/storefront > next` — SVG rejection bypass in image optimization |
+| MODERATE | GHSA-f3mh-rxg3-f5g2 | `next` | >=15.0.0 <=15.5.28 → >=15.5.29 | same — HttpOnly cookie exposure through internal response header |
+| MODERATE | GHSA-pc58-hwjq-p385 | `next` | <=15.5.28 → >=15.5.29 | same — cross-client response injection/disclosure in self-hosted |
+| MODERATE | GHSA-vr58-973w-rrxh | `protobufjs` | <=7.6.5 → >=7.6.6 | `@medusajs/cli > @medusajs/deps > opentelemetry > exporter…` — `Any.fromObject` unbounded recursion |
+| MODERATE | GHSA-mjj8-rxh9-q8f5 | `react-router` | >=7.11.0 <7.18.4 → >=7.18.4 | `react-router-dom > react-router` — XSS via `escapeHtml` in meta refresh |
+| MODERATE | GHSA-7m2v-44vx-v55w | `react-router` | >=6.4.0 <7.18.3 → >=7.18.3 | same — open redirect via tab character in `redirect()` |
+| MODERATE | GHSA-8wpx-2pj4-ggvx | `react-router` | >=7.12.0 <7.18.3 → >=7.18.3 | same — cross-scheme CSRF bypass in Origin validation |
+| MODERATE | GHSA-6jpm-p5cq-9q44 | `terser` | >=5.0.0 <5.51.3 → >=5.51.3 | `@medusajs/framework > @medusajs/types > vite > terser` — input sourcemap `sourcesContent` leak |
+| LOW | GHSA-85hq-9rm8-3w8q | `protobufjs` | <=7.6.5 → >=7.6.6 | same OTLP path — malformed protobuf decoded across field boundaries |
+
+### Notes
+
+- **Nothing was dismissed, downgraded, or filtered.** These are fresh
+  upstream advisories against unchanged pins. Remediation requires
+  overrides/bumps = dependency changes, which per the standing rule (and
+  the G10-E/F precedent) are **reserved for explicit user approval** — so
+  this section records the state and stops. **Not fixed.**
+- **The previous `deepmerge` low no longer appears** in either the all-deps
+  or the `--prod` JSON feed on 2026-12-14. It was not removed locally; the
+  advisory data changed upstream. The standing low record is now
+  `protobufjs` GHSA-85hq-9rm8-3w8q.
+- **CI impact:** `.github/workflows/ci.yml` runs `pnpm audit --prod` with
+  `continue-on-error` on branch/PR pushes, so the G16+G2-G push run
+  `49295235132` stayed **green (3/3 jobs)** despite exit 1. On `v*` tag
+  refs the same step is **blocking** (RELEASING §6.5) — **any release is
+  now blocked** by these records, on top of the existing checklist items.
+  This keeps gate 10 PARTIAL and is a hard release blocker.
+- **Exposure (short, not a full per-advisory analysis like Sprint 3):**
+  the critical/high records sit on CLI/build-time paths
+  (`@medusajs/cli > execa > cross-spawn`, `> glob > minimatch`,
+  `vite > terser`, dashboard `i18next`, storefront `next@15.5.28`, backend
+  `react-router-dom`). `cross-spawn`'s Windows batch-spawning injection is
+  the most consequential for a Windows dev machine; none of these paths was
+  observed being exercised with attacker input here. A Sprint-3-style
+  per-advisory exposure pass is **not yet done** for these 21 — recorded as
+  open work, not claimed.
+- Reproduce: `pnpm audit --prod` / `pnpm audit --prod --json` (see
+  [Reproducing the audit](#reproducing-the-audit)). Raw JSON preserved
+  outside the repository at `%TEMP%\opencode\audit-prod.json`.
 
 ## Override location finding (pnpm 10 vs pnpm 11)
 

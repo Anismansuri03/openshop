@@ -18,12 +18,21 @@ Releases, and `package.json` only just gained a `version` field (G10-C,
 uncommitted like all current work). Additionally, **no GitHub Actions run has
 ever executed remotely** — CI correctness was proven only by local
 replication [TESTED — 34/34 and 15/34, roadmap §10].
+**[Superseded since: G9 closed 2026-11-12 — remote CI verified green on run
+43197912861, and again on run 49295235132 (2026-12-14, 3/3 jobs); the G10
+work was pushed as `9642f05` and the G16 + G2-G tree as `b95a2f4`; the
+gate-3 and G9 bullets below state the 2026-11-07 state.]**
 
 Consequences that are policy, not accident:
 
 - No tag may be cut while launch **gate 3 (real payments) is FAIL** —
   a first public release implies a payment story it does not have.
+  **[Gate 3 cleared 2026-12-05 — PASS (local, test-mode), G2-G 6/6; this
+  condition no longer triggers. Standing blockers now: the dependency audit
+  (`docs/SECURITY_ADVISORIES.md`, blocking on tag refs), gates 8/12
+  UNVERIFIED, zero releases.]**
 - No tag may be cut before the remote CI verification (G9) is green.
+  **[Satisfied 2026-11-12: run 43197912861 green.]**
 - Everything in §6 marked "outstanding" must be closed first.
 
 ## 2. Versioning policy
@@ -100,6 +109,9 @@ Every item is pass/fail; a single fail stops the release.
 2. **Working tree clean:** all current uncommitted work (G10-A CI fix,
    G10-B turbo fixes, G10-C docs, and the pre-existing session changes)
    committed — requires authorization — and pushed.
+   **[The listed G10 work was pushed at G9 (`9642f05`, 2026-11-12) and the
+   G16 + G2-G tree at `b95a2f4` (2026-12-14); at any release time the rule
+   applies to whatever is still uncommitted then.]**
 3. **Remote CI green:** GitHub Actions run on the release commit, `checks`
    **and** `integration` jobs both green (G9). Local replication
    [TESTED — 34/34] does not substitute.

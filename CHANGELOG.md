@@ -34,7 +34,11 @@ README). Detailed records: `openshop-master-roadmap.md`,
   a reconciliation false-positive on captured payments (**fixed**, +2
   regression tests) and `charge.refunded` → `not_supported` in the pinned
   upstream Stripe adapter (**not fixed** — vendored dependency).
-- **G16 — payment-provider extension seam** (uncommitted): extension
+  **G16 + G2-G committed and pushed 2026-12-14 as `b95a2f4` (authorized);
+  remote CI run 49295235132 green 3/3 with remote counts matching local
+  (344) `[RUN]`.**
+- **G16 — payment-provider extension seam** (committed `b95a2f4`, pushed
+  2026-12-14): extension
   contract `docs/EXTENSIBILITY.md`, credential-free template
   `apps/backend/examples/extensions/example-pay/`, conformance harness,
   docs; `docs/G16_*.md` `[RUN: local battery 342 green before G2-G]`.
@@ -139,14 +143,18 @@ README). Detailed records: `openshop-master-roadmap.md`,
 - ~~No GitHub Actions run has ever executed remotely~~ — **resolved at
   G9 (2026-11-12): run 43197912861 green, all 3 jobs
   `[RUN — GitHub Actions API]`**.
-- `pnpm audit --prod`: **1 advisory record as of the G10-F remediation
-  (2026-11-09)** — the known unfixable low (`deepmerge@4.3.1`,
-  `first_patched_version: null`). History: 1 → 3 at the G10-E re-run (two
-  moderates published upstream afterwards: `glob` GHSA-3g3m-2fjr-6pw4 and
-  `minimatch` GHSA-g3hv-75wg-m249, both via `@medusajs/cli`) → back to 1
-  when the approved selector override was applied at G10-F (see Fixed);
-  the CI audit step remains non-blocking except on release tags (release
-  policy requires blocking it at release time — docs/RELEASING.md §6) `[RUN]`.
+- `pnpm audit --prod`: **22 production instances / 21 records as of
+  2026-12-14** `[RUN — exit 1]` — **1 critical (`cross-spawn`
+  GHSA-ghv9-86vm-4v8m) + 6 high + 14 moderate + 1 low (`protobufjs`)**,
+  all new upstream advisories published after the G10-F remediation
+  against unchanged pins (full table in `docs/SECURITY_ADVISORIES.md`).
+  History: 1 record as of G10-F (2026-11-09, the unfixable `deepmerge`
+  low, which has since vanished from the feed) → 3 at the G10-E re-run
+  (two moderates: `glob` GHSA-3g3m-2fjr-6pw4, `minimatch`
+  GHSA-g3hv-75wg-m249) → back to 1 at G10-F. **CI's audit step stays
+  non-blocking on branch pushes (run 49295235132 green) but is blocking
+  on release tags — any release is now blocked (docs/RELEASING.md §6);
+  remediation is dependency changes and awaits explicit approval.** `[RUN]`.
 - `@graphql-tools/utils` first-pass under-extraction on frozen install is
   **intermittent**: reproduced at G10-B (needed `--force`), **not**
   reproduced at G10-E (clean exit 0) — root cause unresolved, mitigation
