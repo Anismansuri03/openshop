@@ -16,8 +16,9 @@ import { signSimPayload } from "../../src/modules/sim-payment/webhook-signature"
  * reconciliation endpoint using the local payment simulator
  * (`pp_sim-payment_default`). The simulator cannot move money, and this
  * suite makes no claim about real-provider readiness: everything requiring
- * Stripe test-mode credentials (G2-G) is BLOCKED and NOT counted here (see
- * docs/G2_SANDBOX_VALIDATION.md). What is proven here is the machinery a
+ * Stripe test-mode credentials runs in the separate sandbox run (G2-G,
+ * executed 2026-12-05 — see docs/G2_SANDBOX_VALIDATION.md) and is NOT
+ * counted here. What is proven here is the machinery a
  * real provider plugs into:
  *
  *   1. Registration — the simulator boots registered and enabled and is

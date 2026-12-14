@@ -6,9 +6,10 @@
 >
 > **Truthfulness rules applied here:** no unexecuted test is counted as
 > passing; sandbox (real-provider) results are separated from local
-> results; failure evidence is preserved; no Stripe credentials exist, so
-> **nothing in this document claims a real-provider transaction** (G2-G is
-> BLOCKED — see `docs/G2_SANDBOX_VALIDATION.md`).
+> results; failure evidence is preserved. Nothing in this document claims
+> a real-provider transaction — **G2-G ran separately on 2026-12-05 and is
+> recorded in `docs/G2_SANDBOX_VALIDATION.md` (6/6 PASS)**; every count
+> below is local/simulator only.
 
 ## 1. Exact commands and exit codes (all local)
 
@@ -129,13 +130,15 @@ including the server-side logs above). Second run: 13/13; full suite: 47/47.
 
 ## 5. What is NOT tested here (and must not be read as passing)
 
-- **G2-G — real Stripe sandbox**: signed deliveries from Stripe's servers,
-  real test-mode checkout/capture/refund, 3DS/redirect flows. **BLOCKED —
-  no credentials exist. NOT TESTED, NOT SIMULATED.**
+- **G2-G — real Stripe sandbox**: **ran separately on 2026-12-05 against a
+  real Stripe test-mode account — 6/6 PASS** (`docs/G2_SANDBOX_VALIDATION.md`).
+  Not run here, and still **NOT TESTED**: 3DS/redirect flows and live mode.
 - Settlement, disputes, payouts (G2-H): out of scope for G2.
 - Remote CI (G9): **verified green 2026-11-12** — run
   [`43197912861`](https://github.com/Anismansuri03/openshop/actions/runs/43197912861)
   (push `9642f05`, `checks` ×2 + `integration` all success incl. the
   six-DB seed step and all six HTTP suites; roadmap §17).
 
-**Gate 3 (real payments safely) stays FAIL.**
+**Gate 3 (real payments safely) moved FAIL → PASS (local, test-mode) at
+G2-G on 2026-12-05** — nothing in this document contributes to that; every
+count above is local/simulator only.

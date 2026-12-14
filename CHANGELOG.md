@@ -22,6 +22,23 @@ README). Detailed records: `openshop-master-roadmap.md`,
 
 ### Added
 
+- **G2-G — real Stripe sandbox validation executed 2026-12-05, 6/6 PASS**
+  `[RUN]`: against a real test-mode account (`livemode:false`), covering
+  configuration, real `pi_…` authorize→capture, Stripe-originated signed
+  webhook deliveries (verified, journaled once, deduplicated, no
+  out-of-order regression), refund recorded on both sides, declining test
+  card → `failed` with no order, and an induced-drift reconciliation report
+  that moved no money. Full evidence: `docs/G2_SANDBOX_VALIDATION.md`.
+  **Gate 3 moved FAIL → PASS (local, test-mode)**; live mode, 3DS/redirect
+  and disputes/payouts remain `[NOT TESTED]`. Two findings recorded there:
+  a reconciliation false-positive on captured payments (**fixed**, +2
+  regression tests) and `charge.refunded` → `not_supported` in the pinned
+  upstream Stripe adapter (**not fixed** — vendored dependency).
+- **G16 — payment-provider extension seam** (uncommitted): extension
+  contract `docs/EXTENSIBILITY.md`, credential-free template
+  `apps/backend/examples/extensions/example-pay/`, conformance harness,
+  docs; `docs/G16_*.md` `[RUN: local battery 342 green before G2-G]`.
+
 - Backup and tested restoration: `db-backup.js` / `db-restore.js` (pg_dump
   custom format, no-overwrite guards), 6-test restore drill, `docs/BACKUPS.md`
   `[RUN: migrate suite 8/8, exit 0]`.
@@ -46,8 +63,9 @@ README). Detailed records: `openshop-master-roadmap.md`,
   contract, payment config validation — `docs/PAYMENTS.md` §G2,
   `docs/G2_*.md` `[RUN: 313/313 local — 171 unit + 87 storefront + 47 HTTP
   (13 of them g2-payment) + 8 migrate, all exit 0]`. **The real Stripe
-  sandbox run (G2-G) is BLOCKED/NOT TESTED — no credentials exist; Gate 3
-  stays FAIL** (see Known issues).
+  sandbox run (G2-G) was BLOCKED/NOT TESTED at this snapshot — since
+  executed 2026-12-05, 6/6 PASS (see the G2-G entry above and Known
+  issues).**
 - Deployment documentation from a tested clean installation:
   `docs/DEPLOYMENT.md`, `docs/UPGRADING.md` `[RUN: every step's exit code
   recorded]`.
@@ -111,11 +129,13 @@ README). Detailed records: `openshop-master-roadmap.md`,
 
 ### Known issues (open at this snapshot)
 
-- **No validated real payment provider** — the official Stripe provider is
-  wired end-to-end (G2) but **G2-G (real Stripe sandbox validation) is
-  BLOCKED / NOT TESTED: no credentials exist**; checkout still runs on
-  simulated/test providers only, so the "real payments safely" launch
-  gate is **FAIL** `[SRC/RUN]`.
+- ~~**No validated real payment provider**~~ — **resolved for test mode at
+  G2-G (2026-12-05): executed against a real Stripe test-mode account,
+  6/6 PASS** `[RUN — evidence in docs/G2_SANDBOX_VALIDATION.md]`; the
+  "real payments safely" gate moved **FAIL → PASS (local, test-mode)**.
+  Still open `[NOT TESTED]`: **live mode**, 3DS/redirect flows, and G2-H
+  settlement/disputes/payouts. Checkout with no credentials configured
+  still runs on simulated/test providers by design.
 - ~~No GitHub Actions run has ever executed remotely~~ — **resolved at
   G9 (2026-11-12): run 43197912861 green, all 3 jobs
   `[RUN — GitHub Actions API]`**.

@@ -28,6 +28,33 @@ describe("classifyReconcile", () => {
     expect(classification).toBe("in_sync")
   })
 
+  // Regression: Medusa never advances payment_session.status past
+  // "authorized" on capture (upstream normalizes CAPTURED -> AUTHORIZED and
+  // the capture path only writes payment.captured_at), while a real
+  // provider correctly reports "captured". Comparing the raw session status
+  // flagged every successfully captured payment as drift.
+  it("reports in_sync when the session status stays authorized but captured_at is set", () => {
+    const { classification, details } = classifyReconcile({
+      localStatus: "authorized",
+      providerStatus: "captured",
+      paymentCapturedAt: new Date(),
+      amountsDiffer: false,
+    })
+    expect(classification).toBe("in_sync")
+    expect(details.join(" ")).toMatch(/captured/)
+    expect(details.join(" ")).toMatch(/capture recorded/)
+  })
+
+  it("reports status_mismatch when captured locally but the provider is not captured", () => {
+    const { classification } = classifyReconcile({
+      localStatus: "authorized",
+      providerStatus: "authorized",
+      paymentCapturedAt: new Date(),
+      amountsDiffer: false,
+    })
+    expect(classification).toBe("status_mismatch")
+  })
+
   it("detects provider-side drift as capture_mismatch (dashboard capture)", () => {
     const { classification, details } = classifyReconcile({
       localStatus: "authorized",

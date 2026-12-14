@@ -76,7 +76,7 @@ Severity = launch impact. "Size" = expected effort for a verified fix.
 | # | Sev | Gap | Evidence | Proposed fix | Acceptance test | Size |
 | --- | --- | --- | --- | --- | --- | --- |
 | **G1** | **High (ops)** | **No backup creation, no tested restoration, no recovery procedure** (M8 head). Operators cannot run OpenShop beyond a laptop. | [SRC] no backup tooling anywhere; PRODUCT_AUDIT §7 | pg_dump-based backup script + restore-into-new-DB script with overwrite guards, docs/BACKUPS.md, DB-backed regression suite proving restore equivalence | Suite: dump → restore to isolated DB → every table list and row count equal → overwrite attempts rejected; exit 0 recorded | **S — this session's milestone** |
-| **G2** | **High (commercial)** | **No real payment provider** — test-only `pp_system_default`; no server-side verification of a real gateway; no webhooks *(local payment layer built 2026-11-12: official Stripe provider wired + credential-free simulator + provider-neutral signed-webhook pipeline + reconciliation + provider contract — still no validated real gateway)* | [SRC] medusa-config payment notice; README | Choose provider by official docs (Stripe first candidate: country/currency coverage, test mode, official SDK, signed webhooks); implement with test-mode only until sandbox verified | Sandbox checkout + signed-webhook + idempotency + refund tests recorded | **Local scope DONE 2026-11-12 (§16); remaining = G2-G sandbox run — blocked on provider sandbox credentials (external authorization)** |
+| **G2** | **High (commercial)** | ~~No real payment provider~~ — official Stripe provider wired 2026-11-12 (§16); **validated against a real Stripe test-mode account 2026-12-05, 6/6 PASS (`docs/G2_SANDBOX_VALIDATION.md`)** — still no live-mode operation (test mode only) | [SRC] medusa-config payment notice; README | Choose provider by official docs (Stripe first candidate: country/currency coverage, test mode, official SDK, signed webhooks); implement with test-mode only until sandbox verified | Sandbox checkout + signed-webhook + idempotency + refund tests recorded | **DONE — local scope 2026-11-12 (§16), sandbox run G2-G 2026-12-05 (6/6, test mode)** |
 | **G3** | **Med-High** | **Tax configuration is expert-level**: clean install has zero rates; checkout silently computes 0 tax; no admin guidance (F1 tail / P1-9) | [RUN] Sprint-3 reproduction; docs updated | Admin-visible setup guidance/validation + actionable errors; **no seeded universal rates** (mission rule) | New-store journey: operator configures region rates without editing source; taxed checkout asserted end-to-end | M |
 | **G4** | **Med-High** | **No RBAC**: every authenticated admin identity has full power; no staff roles, no audit trail (M10/P1-6) | [SRC] `wrapWithPoliciesCheck` unused; PRODUCT_AUDIT §5.2 | Medusa RBAC feature flag + policy definitions for owner/admin/manager/staff; deny-by-default tests via direct API calls | Unauthorized direct API calls (role X on resource Y) all rejected — integration tests | M–L |
 | **G5** | **Med** | **No email/notification provider**: account verification and order mails silently undeliverable (M9/P1-4) *(numbering note: this is **not** the development-payment-provider milestone, which the stage plan also calls G5 — see §8; this email gap is still open)* | [SRC] no provider configured | Documented optional provider abstraction (e.g. local/dev file provider for development + SMTP/Resend setup guide); honest disclosure of paid email costs | A test flow produces a real verifiable message in dev; docs list provider options + costs | M |
@@ -90,10 +90,12 @@ Severity = launch impact. "Size" = expected effort for a verified fix.
 | **G13** | **Low (tracked)** | `deepmerge@4.3.1` advisory — no patched version; **the 2 moderates added 2026-11-08 (G10-E): `glob` GHSA-3g3m-2fjr-6pw4, `minimatch` GHSA-g3hv-75wg-m249 — both remediated 2026-11-09 (G10-F selector override, §15.2)** | [RUN] audit exit 1; lockfile path `notification-sendgrid > @sendgrid/helpers@8.0.0 > deepmerge` verified this session; G10-E re-run = 3 records (§14.3) → G10-F = 1 record (§15.2) | Track GHSA; remove SendGrid module if unused | audit either exits 0 or every residual stays documented (currently 1) | S |
 | **G14** | **Low (adopt)** | ~~Governance polish: CODE_OF_CONDUCT missing~~ — **DONE 2026-11-13 (§18)**: `CODE_OF_CONDUCT.md` added (Contributor Covenant 2.1; enforcement via the private channels in `SECURITY.md`, no invented contact address), linked from `README.md` (Contributing) and `CONTRIBUTING.md` (Ground rules); `RELEASING` §6.7 last open item closed | [SRC] was: `node -p license` → UNSET at HEAD (field present uncommitted); `.github/` has issue+PR templates; `CONTRIBUTING.md` already existed (README L234 link valid) | add CODE_OF_CONDUCT.md (e.g. Contributor Covenant); commit the staged G10-C metadata when authorized | docs link CoC ✓ (§18); committed package.json shows license ✓ (committed at G9, `9642f05`) | **Done 2026-11-13 (§18)** |
 | **G15** | **Low** | Documentation-command audit (P1-8) + `/store/locales` 404 + metadata nits (L14) | [DOC/SRC] | scripted run-through of every documented command; fix mismatches | Every README/AGENTS/local-dev command executed with recorded exit codes | S |
-| **G16** | **Structural** | **Extensibility contract undocumented for third parties** (mission §6): no example module/workflow in repo, no stability/versioning policy | [SRC] PRODUCT_AUDIT §8 barrier 3 | one copy-able example module + docs/EXTENSIBILITY.md marking stable/experimental/internal | A newcomer builds the example from docs alone | M |
+| **G16** | **Structural** | ~~Extensibility contract undocumented for third parties~~ — **DONE 2026-11-14 (§19)**: read-only audit (`docs/G16_EXTENSIBILITY_AUDIT.md`), extension contract with STABLE/EXPERIMENTAL/INTERNAL classification (`docs/EXTENSIBILITY.md`), credential-free copy-able template (`apps/backend/examples/extensions/example-pay/`, unregistered at rest), conformance harness with explicit capability declarations, and the full external-developer workflow exercised end to end (copy → register → conformance → checkout → webhook lifecycle → coexistence → disable → removal with byte-exact baseline restore) | [SRC] PRODUCT_AUDIT §8 barrier 3 | one copy-able example module + docs/EXTENSIBILITY.md marking stable/experimental/internal | A newcomer builds the example from docs alone — workflow executed from the docs in §19 (incl. 2 shared-storefront boundary fixes recorded) | M |
 
-Deferred until prerequisites exist: the real-payment sandbox run (G2-G → needs
-sandbox credentials; the local payment layer landed at G2, §16),
+Deferred until prerequisites exist: ~~the real-payment sandbox run (G2-G — needs
+sandbox credentials; the local payment layer landed at G2, §16)~~ **G2-G
+executed 2026-12-05 (6/6 PASS, test mode — `docs/G2_SANDBOX_VALIDATION.md`)**
+and then only live-mode/3DS/dispute scope (G2-H),
 multi-store/B2B (P4), plugin marketplace (mission §10: not before the extension
 contract is stable — G16 first).
 
@@ -107,14 +109,14 @@ Evaluated in `openshop-global-launch-readiness-report.md`; summary:
 | --- | --- | --- |
 | 1 | Documented clean install + extend | PASS (local) [RUN] |
 | 2 | Merchant configures store without editing source | PARTIAL → improved by G3: tax setup now documented end-to-end (docs/TAX.md) + admin-API validation with actionable errors; no admin onboarding wizard yet |
-| 3 | Real payments safely | **FAIL** — the official Stripe provider is now wired end-to-end (G2, §16) but **never validated**: no credentials exist, no sandbox run happened (G2-G BLOCKED/NOT TESTED); checkout still runs on simulated/test providers only (G5 development provider + G2 simulator + `pp_system_default`), and a simulated payment is not a payment integration |
+| 3 | Real payments safely | **PASS (local, test-mode)** — G2-G executed against a real Stripe test-mode account on 2026-12-05, **6/6 items PASS** (`docs/G2_SANDBOX_VALIDATION.md`): real `pi_…` authorize→capture, Stripe-originated signed deliveries verified/journaled/deduped with no out-of-order regression, refund recorded on both sides, declining card → `failed` with no order, induced drift reported with no money movement. One finding fixed (`classifyReconcile` false `status_mismatch` on every captured payment, +2 regression tests) and one recorded as an upstream limitation (`charge.refunded` → `not_supported` in `@medusajs/payment-stripe`). **Scope limits: test mode only — live mode, 3DS/redirect, disputes and payouts (G2-H) remain UNTESTED and must be cleared before taking real money** |
 | 4 | Products/inventory/orders/tax/shipping correct | PARTIAL (lifecycle + tax merchant-path tested via G3; refunds/fulfill not tested) |
 | 5 | AuthN/AuthZ protect sensitive operations | PASS for authentication + deny-by-default route auth [RUN]; RBAC absent (G4) |
 | 6 | Backups and restoration tested | **PASS (local)** [RUN Stage B] — drill also green remotely at G9 (run 43197912861, migration-suite step success, §17) |
 | 7 | Upgrades/deployment documented and reproducible | **PASS (local)** [RUN — stage milestone G7, gap G8] — `docs/DEPLOYMENT.md` + `docs/UPGRADING.md` written from a **tested** clean installation (isolated copy, fresh database, every step's exit code recorded, roadmap §9). Upgrade mechanisms tested (idempotent `db:migrate`, backup → restore rollback, service resume). Explicitly [NOT TESTED]: reverse proxy/TLS/process manager, N→N+1 upgrade (single version → G10). **Reproducibility re-proven at G10-B (2026-11-07, §11): full build + 218/218 tests reproduced from an isolated clean copy; Turbo cache restore of build artifacts proven file-for-file against cache manifests** |
 | 8 | Storefront/admin accessible and responsive | UNVERIFIED (G10) |
-| 9 | Automated tests catch regressions | **PASS (313 tests after G2, 2026-11-12: unit 258 [backend 171 incl. +81 G2 + storefront 87] + HTTP 47 incl. +13 G2 + migration/backup 8 — was 219 at G10-F; CI wired — five-suite migration gap found and fixed at G10-A §10, **committed, pushed and remotely verified green 2026-11-12: run 43197912861, checks ×2 + integration all success, §17 — G9 closed**)** |
-| 10 | Public releases verifiable and supportable | **PARTIAL** — release engineering exists on paper since G10-C §12 (root `version`/`license`, CHANGELOG seed, docs/RELEASING.md versioning + support policy + blocking release checklist), and G10-E (2026-11-08) **dry-ran that checklist end-to-end** (§14.2: every step PASS/BLOCKED/NOT TESTED with evidence — first blocker is gate 3 itself), but **zero tags/releases have ever been cut**, remote CI now **verified green (G9, 2026-11-12 — run 43197912861, §17)**, and the dry-run surfaced an audit blocker (3 records, §14.3 — **remediated at G10-F, back to the acknowledged 1 low record, §15.2**); PASS requires one release executed through RELEASING §6, which additionally blocks on gate 3 |
+| 9 | Automated tests catch regressions | **PASS (313 tests after G2, 2026-11-12: unit 258 [backend 171 incl. +81 G2 + storefront 87] + HTTP 47 incl. +13 G2 + migration/backup 8 — was 219 at G10-F; CI wired — five-suite migration gap found and fixed at G10-A §10, **committed, pushed and remotely verified green 2026-11-12: run 43197912861, checks ×2 + integration all success, §17 — G9 closed**; **local evidence now 342 after G16, 2026-11-14: unit 287 [backend 192 + storefront 95] + HTTP 47 + migrate 8 — G16 work uncommitted, remote CI verifies 313 until authorized, §19;** **344 after G2-G, 2026-12-05: unit 292 [backend 194 incl. +2 reconcile regression + storefront 95] + HTTP 47 + migrate 8, all exit 0 — uncommitted, remote CI still verifies the committed 313)** |
+| 10 | Public releases verifiable and supportable | **PARTIAL** — release engineering exists on paper since G10-C §12 (root `version`/`license`, CHANGELOG seed, docs/RELEASING.md versioning + support policy + blocking release checklist), and G10-E (2026-11-08) **dry-ran that checklist end-to-end** (§14.2: every step PASS/BLOCKED/NOT TESTED with evidence — first blocker was gate 3 itself, **cleared at G2-G 2026-12-05**), but **zero tags/releases have ever been cut**, remote CI now **verified green (G9, 2026-11-12 — run 43197912861, §17)**, and the dry-run surfaced an audit blocker (3 records, §14.3 — **remediated at G10-F, back to the acknowledged 1 low record, §15.2**); PASS requires one release executed through RELEASING §6 |
 | 11 | License and costs transparent | PARTIAL (MIT file ✓, `license: "MIT"` added to root package.json at G10-C §12, **committed at G9 (`9642f05`) 2026-11-12**; costs documented in README/ADOPTION) |
 | 12 | Independent users complete merchant journey | UNVERIFIED (no external testers) |
 
@@ -122,9 +124,12 @@ Evaluated in `openshop-global-launch-readiness-report.md`; summary:
 make it so — and the feed has since drifted back to **3 records (1 low +
 2 moderates) as of G10-E, 2026-11-08** (§14.3), **since re-mediated at
 G10-F (2026-11-09) to 1 record — the unfixable `deepmerge` low (§15.2)**,
-which does not change the verdict either. Gate 3 remains a hard
-FAIL; gate 10 is PARTIAL (release engineering exists and was dry-run-proven
-at §14, but zero releases cut — remote CI now verified green at G9, §17);
+which does not change the verdict either. Gate 3 moved FAIL → PASS
+(local, test-mode) at G2-G (2026-12-05, 6/6 — live mode, 3DS/redirect and
+disputes still UNTESTED); gate 10 is PARTIAL (release engineering exists
+and was dry-run-proven at §14, but zero releases cut — remote CI now
+verified green at G9, §17); gates 8 and 12 remain UNVERIFIED and gates 2, 4
+and 11 PARTIAL, so the verdict stays NOT LAUNCH-READY on those grounds;
 gates 6 and 7
 cleared locally — 6 at Stage B (drill also green remotely at G9), 7 with
 the tested clean install at §9.
@@ -161,7 +166,7 @@ Not selected this session, with reason:
 | C | Merchant journey end-to-end incl. G3, G5 (dev provider), G15 doc audit | **G3 complete 2026-10-31**; **G5 complete 2026-11-03** (§8); G15 doc audit planned |
 | D | Production capabilities: G2 payments (after credentials), G4 RBAC, G6 Redis, G7 webhooks, G8 upgrade docs | G8's docs half pulled forward as stage milestone **G7 — deployment/upgrade docs complete 2026-11-05 (§9)**; CHANGELOG/versioning/release-checklist half stays with G10; rest planned |
 | E | Release verification: full suite, clean-checkout doc verification, G9 remote CI (when authorized) | **G9 complete 2026-11-12 (§17)**; rest planned |
-| F | Adoption preparation: G10 measurements, demo, G14/G16, launch materials for passed gates only | **G14 complete 2026-11-13 (§18)**; rest planned |
+| F | Adoption preparation: G10 measurements, demo, G14/G16, launch materials for passed gates only | **G14 complete 2026-11-13 (§18)**; **G16 complete 2026-11-14 (§19)**; rest planned |
 
 ---
 
@@ -1668,8 +1673,10 @@ remote CI verification claimed anywhere (G9 still pending).
 
 Milestone selection: **G2** with **Stripe as the first reference provider**
 (user decision). Everything below ran locally with **no Stripe credentials
-anywhere** — the sandbox run (G2-G) remains BLOCKED and is recorded as
-such in `docs/G2_SANDBOX_VALIDATION.md`; nothing in this section claims a
+anywhere** — the sandbox run (G2-G) was BLOCKED at the time this section was
+written and is recorded as
+such (now superseded: G2-G executed 2026-12-05, 6/6 PASS — see that same
+document); nothing in this section claims a
 real-provider transaction.
 
 ### 16.1 Phase 0 pre-flight and audit-first order
@@ -1776,7 +1783,9 @@ First-run failure output preserved at
 
 - **Gate 3 stays FAIL** — the official provider is wired but unvalidated
   (G2-G BLOCKED/NOT TESTED; a simulated success is not a payment
-  integration). Gate 9 → **313 tests** locally; gates 1/5/6/7 PASS (local),
+  integration). **[Superseded 2026-12-05: G2-G executed, 6/6 PASS, test
+  mode — Gate 3 now PASS (local, test-mode); see `docs/G2_SANDBOX_VALIDATION.md`
+  and the §2 gate table.]** Gate 9 → **313 tests** locally; gates 1/5/6/7 PASS (local),
   2/4/11 PARTIAL, 8/12 UNVERIFIED, 10 PARTIAL. Verdict:
   **NOT LAUNCH-READY**.
 - New docs: `docs/G2_PAYMENT_ARCHITECTURE_AUDIT.md`,
@@ -1787,6 +1796,7 @@ First-run failure output preserved at
 - Standing constraints unchanged: nothing committed, pushed, tagged or
   triggered. Next: **G2-G** once sandbox credentials exist (earlier, if
   authorized: G9 remote verification, G14 CODE_OF_CONDUCT).
+  **[Done: G2-G executed 2026-12-05.]**
 
 ---
 
@@ -1883,14 +1893,18 @@ Notes:
   input; still zero tags/releases, gate 3 FAIL.
 - **Gate 3 stays FAIL** (G2-G BLOCKED) — verdict unchanged:
   **NOT LAUNCH-READY**.
+  **[Superseded 2026-12-05: G2-G executed, 6/6 PASS, test mode — Gate 3
+  now PASS (local, test-mode); verdict stays NOT LAUNCH-READY on gates
+  8/12 UNVERIFIED and 10/11 PARTIAL.]**
 - Docs updated: this section, roadmap gap/gate/stage-plan rows, readiness
   report Gate 6/9/10 rows + stage log, `docs/G2_COMPLETION_REPORT.md`,
   `docs/G2_PAYMENT_TESTING.md`, `docs/RELEASING.md` §4/§6.7/evidence.
 
 ### 17.5 What remains
 
-- **G2-G** — real Stripe sandbox (blocked on credentials; never
-  simulated).
+- ~~**G2-G** — real Stripe sandbox (blocked on credentials; never
+  simulated).~~ **DONE 2026-12-05 (6/6, test mode;
+  `docs/G2_SANDBOX_VALIDATION.md`).**
 - ~~**G14** — CODE_OF_CONDUCT.md (deferred; last RELEASING §6.7
   blocker)~~ — **done 2026-11-13 (§18)**.
 - Everything else: G4 RBAC, G6 Redis, G7 webhooks, G15/G16 — per §2.
@@ -1958,14 +1972,149 @@ milestone — no code, no dependencies, no credentials, no test impact.
   (CODE_OF_CONDUCT) is now satisfied — gate stays **PARTIAL** overall
   only on cost-transparency wording, unchanged verdict.
 - **Gate 3 stays FAIL (G2-G BLOCKED); verdict stays NOT LAUNCH-READY.**
+  **[Superseded 2026-12-05: G2-G executed, 6/6 PASS, test mode — Gate 3
+  now PASS (local, test-mode); verdict stays NOT LAUNCH-READY on other
+  gates.]**
 - Standing constraints honored: the G14 commit/push ran only after
   explicit user authorization for G14 (G9's authorization covered G9
   only); nothing tagged or reset.
 
 ### 18.5 What remains
 
-- **G2-G** — real Stripe sandbox (blocked on Stripe test credentials).
-- **Third-party payment-provider extensibility proof** (user-stated next
+- ~~**G2-G** — real Stripe sandbox (blocked on Stripe test credentials).~~
+  **DONE 2026-12-05 (6/6, test mode; `docs/G2_SANDBOX_VALIDATION.md`)** —
+  still open: live mode, 3DS/redirect, G2-H.
+- ~~**Third-party payment-provider extensibility proof** (user-stated next
   after G14: a third party adds a provider without touching core
-  checkout/order logic).
-- G4 RBAC, G6 Redis, G7 webhooks, G12 i18n, G15/G16 — per §2.
+  checkout/order logic)~~ — **done 2026-11-14 (§19)**.
+- G4 RBAC, G6 Redis, G7 webhooks, G12 i18n, G15 — per §2.
+
+---
+
+## 19. G16 - third-extensibility proof (2026-11-14)
+
+**G16 closed: an independent developer can add a payment provider to
+OpenShop without modifying core checkout/order/payment-lifecycle code or
+any existing provider — proven by executing the whole external-developer
+workflow against the real repository, not by assertion.** All work is
+**uncommitted** (zero git writes; HEAD unchanged at `40b5298` = `origin/main`);
+commit/push awaits explicit user authorization.
+
+### 19.1 Phases 1-3 and 5 (audit, contract, template, harness)
+
+1. **Read-only audit** → `docs/G16_EXTENSIBILITY_AUDIT.md`: registration
+   trace (config → upstream loader → container key `pp_<identifier>_<id>`
+   → region), payment-completion trace (checkout, workflows, five-stage
+   webhook pipeline, reconciliation), upstream-vs-OpenShop surface
+   inventory, and the boundary gaps found before any code was written
+   (audit §6: G-1 button dead-end, G-2 order-page crash).
+2. **Extension contract** → `docs/EXTENSIBILITY.md`: every surface
+   classified **STABLE** (9 additive seams), **EXPERIMENTAL** (5),
+   **INTERNAL** (6, never edited to add a provider), **UPSTREAM**
+   (Medusa 2.21.2-pinned, re-audited on upgrade).
+3. **Reference template** → `apps/backend/examples/extensions/example-pay/`
+   (5 files): standalone, credential-free, refuses production without an
+   explicit acknowledgment, **not registered at rest**; its 15-test unit
+   suite runs in CI via an additive `examples/` glob in the unit
+   `testMatch` (the `src` glob unchanged).
+4. **Conformance harness** (Phase 5): `runPaymentProviderContract` gained
+   an explicit **capability declaration model** — `decline` and
+   `signedWebhooks` must each be declared supported (with data) or
+   unsupported (with a non-empty reason); missing/contradictory
+   declarations fail before any check runs; every run returns its
+   declarations alongside the executed checks, so an unsupported
+   capability is recorded, never silently skipped. 7 new declaration-model
+   tests. Details: `docs/G16_CONFORMANCE_TESTING.md`.
+
+### 19.2 Phase 4 — the external-developer workflow, executed
+
+Steps A-F, all against the live repository (full evidence, exact
+commands/exit codes/durations: `docs/G16_PROVIDER_DEVELOPER_GUIDE.md`):
+
+- **A. Copy + rename** → `apps/backend/src/extensions/acme-pay/` (6
+  files, mechanical rename; state key `example_pay` and event prefix
+  `example.payment.*` preserved as provider-private; spec import depth
+  fixed). 12/12 verification checks OK.
+- **B. Register** → exactly 3 edits (`medusa-config.ts`
+  `paymentProviders` entry, `WEBHOOK_PROVIDERS` allowlist line,
+  storefront `paymentInfoMap` entry) + region data operation. No core
+  file touched.
+- **C. Acceptance** (HTTP, disposable DB `openshop_g16_extensibility`,
+  8 scenarios): **run 1 FAILED honestly — 6/8, exit 1, 58,025 ms**; a
+  real provider defect was found (webhook result `data.amount` echoed
+  minor units where `processPaymentWorkflow` captures main units →
+  capture 500). **Fixed in provider code only** (template + copy echo
+  `session.amount`; unit specs now assert `data.amount === 10.5`); **run
+  2 green 8/8, exit 0, 59,055 ms**. Coexistence: `g2-payment` suite
+  green **13/13, exit 0, 71,281 ms with acme-pay registered**.
+- **D. Storefront boundary fixes** (shared source, justified — the
+  registration seam worked but the storefront could not render an
+  unknown provider): **G-1** `payment-button` default branch now places
+  the order generically once any provider is selected (disabled prompt
+  only when none is); **G-2** `payment-details` all lookups guarded
+  (unknown ids degrade to the raw id instead of crashing). New tests:
+  5 + 3; storefront suite 9 files / 95 tests green. These fixes remain
+  (they benefit any provider); the acme map entry was reverted.
+- **E. Disable** (config entries reverted, directory kept): **4/4,
+  exit 0, 38,171 ms** — no `pp_acme-pay_*` provider, region offers only
+  baseline providers, `/webhooks/acme-pay` **404** while the simulator
+  route stays live (wrong sig → 400), sim/dev/system intact.
+- **F. Removal**: copy dir + 2 temporary HTTP specs deleted (snapshot
+  kept outside the repo); `git diff` **empty** for `medusa-config.ts`,
+  `payment-webhooks.ts`, `constants.tsx` — byte-exact baseline.
+
+### 19.3 Full regression (post-removal) and cleanup
+
+All exit 0: backend unit **192/192** (171 baseline + 21 G16),
+integration:modules **99/99**, integration:http **6 suites / 47 tests**
+(323,656 ms), integration:migrate **8/8**, storefront **95/95**,
+backend lint (0 errors, 30 pre-existing warnings), storefront lint,
+tsc both apps, `pnpm run build` **2/2** (53.394 s, with the documented
+`NEXT_PUBLIC_BASE_URL` override — stock loopback refused by design).
+Failed attempts recorded honestly: acceptance run 1 (§19.2), storefront
+test run 1 (test regex matched Tailwind `disabled:` — assertion fixed),
+storefront tsc run 1 (TS2698 in new test — fixed), build run 1 (loopback
+guard — expected), migrate run 1 (missing `DB_*` env — re-run green).
+Cleanup verified: all G16/regression suite DBs dropped by runners (only
+3 pre-existing historical DBs remain, untouched), ports 8000/9000 = 0
+listeners, tags 0, stash 0.
+
+### 19.4 Deliverables and acceptance
+
+Four docs: `docs/EXTENSIBILITY.md`, `docs/G16_EXTENSIBILITY_AUDIT.md`,
+`docs/G16_PROVIDER_DEVELOPER_GUIDE.md`, `docs/G16_CONFORMANCE_TESTING.md`
+(+ roadmap/readiness rows). Files changed (all uncommitted): 5 modified
+(`jest.config.js`, `payment-contract/contract.ts` +
+its spec, `payment-button/index.tsx`, `payment-details/index.tsx`) and
+new `examples/` template (5 files), 2 storefront tests, 4 docs. **No
+checkout/order/workflow/webhook-pipeline/journal file modified; no
+existing provider modified; the three registration seams return
+byte-exact to baseline after removal.**
+
+Known limitations (also in the docs): one reference provider is not a
+population; redirect/3DS providers need their own button branch/return
+route; the harness cannot prove a provider "cannot decline";
+`data.amount` main-units correctness is covered at unit + HTTP level,
+not by the harness; **this does not claim every third-party provider
+works automatically.**
+
+**Gate impact: none. Gate 3 stays FAIL (G2-G BLOCKED / NOT TESTED — no
+Stripe credentials exist); gate 9 test evidence grows 313 → 342 locally
+(192 backend unit + 95 storefront + 47 HTTP + 8 migrate = 287 unit +
+47 + 8; the storefront 87 baseline is inside the 95, not additional —
++21 backend and +8 storefront tests, uncommitted — CI still verifies the
+committed 313 until authorized); verdict stays NOT LAUNCH-READY.** G9
+passing does not change Gate 3.
+**[Superseded 2026-12-05: G2-G executed, 6/6 PASS, test mode — Gate 3
+now PASS (local, test-mode), gate 9 local evidence now 344 (unit 194 +
+storefront 95 + HTTP 47 + migrate 8), still uncommitted; verdict stays
+NOT LAUNCH-READY on gates 8/12 UNVERIFIED and 10/11 PARTIAL.]**
+
+### 19.5 What remains
+
+- ~~**G2-G** — real Stripe sandbox (blocked on credentials; never
+  simulated) — the only hard gate blocker.~~ **DONE 2026-12-05 (6/6, test
+  mode; `docs/G2_SANDBOX_VALIDATION.md`).** Still open under G2: live mode,
+  3DS/redirect, G2-H settlement/disputes/payouts — all `[NOT TESTED]`.
+- G4 RBAC, G6 Redis, G7 webhooks, G12 i18n, G15 — per §2.
+- Commit/push of the G16 + G2-G tree — awaiting explicit user authorization.

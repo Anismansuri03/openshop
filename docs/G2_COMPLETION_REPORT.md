@@ -6,12 +6,14 @@
 > **HEAD:** `ef471159eb9cdc58c22f2d325ac4d24e00bf12ac` (= origin/main,
 > unchanged by G2).
 >
-> **Truthfulness rules applied throughout:** no Stripe credentials exist
-> anywhere — no credential was invented, no real or simulated-sandbox
-> transaction is claimed, **G2-G is BLOCKED / NOT TESTED**, and **Gate 3
-> stays FAIL**. No test was skipped, disabled, or weakened; every command
-> below was executed and its exit code recorded; failure evidence from the
-> first failing run is preserved.
+> **Truthfulness rules applied throughout:** no credential was invented
+> and no transaction was simulated. **G2-G was BLOCKED / NOT TESTED when
+> this report was first written (2026-11-12)** — it has since been
+> **executed on 2026-12-05 against a real Stripe test-mode account, 6/6
+> PASS**, and `docs/G2_SANDBOX_VALIDATION.md` now carries the evidence;
+> **Gate 3 moved FAIL → PASS (local, test-mode)**. No test was skipped,
+> disabled, or weakened; every command below was executed and its exit
+> code recorded; failure evidence from the first failing run is preserved.
 
 ## 1. Gate verdicts G2-A … G2-H
 
@@ -23,7 +25,7 @@
 | **G2-D** | Provider-neutral webhook pipeline (idempotent, replay/dedup/out-of-order) | **PASS (local)** | `POST /webhooks/:provider` via Medusa's own `getWebhookActionAndData` (no competing payment engine): raw body preserved → verify-first (400 bad signature / 404 unknown provider, nothing journaled) → insert-first dedup on unique `(provider, event_id)` in the new `payment-events` journal → official `processPaymentWorkflow` → finalize. Duplicate ⇒ 200 `{received, duplicate}`; in-flight ⇒ 409 not applied; out-of-order/stale ⇒ acknowledged `not_supported` with **zero** money-state change; apply failure ⇒ journal `failed` + 500 (retryable). Proven over HTTP by `g2-payment.spec.ts` tests 1–10 |
 | **G2-E** | Reconciliation (repeat-safe, never auto-charges) | **PASS (local)** | `POST /admin/payments/:id/reconcile` + `src/lib/payment-reconcile.ts`: pure `classifyReconcile`, exact string compare of integer minor-unit amounts, every run journaled with unique `rec_*` run id (repeat-safe), **never mutates payment state and never charges anything**; missing payment ⇒ 404. HTTP tests 11–13 (in_sync twice with distinct run ids; induced capture drift ⇒ `capture_mismatch` report, repeat-safe, still never auto-charges; unknown payment ⇒ 404) |
 | **G2-F** | Storefront/admin wiring, tests, docs | **PASS (local)** | Storefront: sim entry in `constants.tsx` + `isSimPayment` included in `isTestPayment` badge; provider list stays region-scoped and fetched from the backend; **no hard-coded Stripe, no secrets in admin/frontend**. Tests: 313/313 (§2). Docs: `docs/PAYMENTS.md` §G2, `docs/G2_PAYMENT_TESTING.md`, `docs/G2_SANDBOX_VALIDATION.md`, roadmap §16, readiness report Gate 3/9 + stage log updated, milestone history preserved |
-| **G2-G** | Real Stripe sandbox validation (checkout, signed delivery from Stripe, capture/refund, failure card, live reconciliation) | **BLOCKED / NOT TESTED** | **No Stripe credentials exist** — nothing executed, nothing simulated, nothing claimed. Unblock items enumerated in `docs/G2_SANDBOX_VALIDATION.md`. This gate is the sole remaining G2 item |
+| **G2-G** | Real Stripe sandbox validation (checkout, signed delivery from Stripe, capture/refund, failure card, live reconciliation) | **PASS (executed 2026-12-05)** | Executed against a real Stripe **test-mode** account (`livemode:false`): all six checklist items PASS — config (`pp_stripe_stripe` live, no simulator fallback), real `pi_…` authorize→capture, Stripe-originated signed deliveries verified/journaled/deduped with no out-of-order regression, refund on both sides, declining card → `failed` with no order, induced drift reported with **no money movement**. Full evidence, event/run/refund ids, and the two findings (F-G2G-1 fixed, F-G2G-2 upstream limitation) in `docs/G2_SANDBOX_VALIDATION.md` |
 | **G2-H** | Settlement, disputes, payouts | **OUT OF SCOPE** | Excluded from G2 by definition (audit §"Out of scope"); not attempted, not claimed |
 
 ## 2. Exact commands and exit codes (all local)
@@ -90,10 +92,11 @@ After the fixes: targeted 13/13, then full suite 47/47.
 
 ## 5. Gate impact and verdict
 
-- **Gate 3 (real payments safely): FAIL** — the official provider is wired
-  but never validated (G2-G BLOCKED); checkout still runs on
-  simulated/test providers only; a simulated success is not a payment
-  integration.
+- **Gate 3 (real payments safely): PASS (local, test-mode)** — G2-G was
+  executed on 2026-12-05 against a real Stripe test-mode account, 6/6
+  (`docs/G2_SANDBOX_VALIDATION.md`), replacing the BLOCKED state this
+  report originally recorded. **Scope: test mode only — live mode, 3DS/
+  redirect and disputes/payouts (G2-H) remain UNTESTED.**
 - **Gate 9: PASS** — 313 tests locally (was 219) **and remote GitHub
   Actions verified green 2026-11-12** (G9: run
   [`43197912861`](https://github.com/Anismansuri03/openshop/actions/runs/43197912861),
@@ -105,11 +108,13 @@ After the fixes: targeted 13/13, then full suite 47/47.
 
 ## 6. What remains for G2
 
-1. **G2-G** — provision Stripe test-mode credentials (never commit; local
-   env only) and execute the six items in
-   `docs/G2_SANDBOX_VALIDATION.md`, attaching real evidence. Until then
-   every report must keep G2-G as **BLOCKED / NOT TESTED** and Gate 3 as
-   **FAIL**.
+1. **G2-G — DONE 2026-12-05.** Executed against a real Stripe test-mode
+   account, **6/6 PASS**, evidence in `docs/G2_SANDBOX_VALIDATION.md`
+   (event/`pi_`/`re_`/`rec_` ids, both findings, teardown record). The
+   "keep G2-G BLOCKED and Gate 3 FAIL" instruction above is **superseded**
+   and retained only as the record of what this report said on 2026-11-12.
+   Still open under G2: live-mode operation, 3DS/redirect flows, and G2-H
+   (settlement/disputes/payouts) — none claimed.
 2. **G9** — remote CI verification: **DONE 2026-11-12** — run
    [`43197912861`](https://github.com/Anismansuri03/openshop/actions/runs/43197912861)
    green on push `9642f05` (authorized single comprehensive commit of the

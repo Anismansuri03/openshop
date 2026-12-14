@@ -172,8 +172,9 @@ async capture, delayed events would otherwise leave orders pending forever).
 
 ### 4.4 What requires a real external provider
 
-- Actual authorization/capture/refund against Stripe (G2-G) — **BLOCKED: no
-  credentials available; will not be simulated or claimed.**
+- Actual authorization/capture/refund against Stripe (G2-G) — **was BLOCKED
+  when this audit was written; since executed 2026-12-05 against a real
+  Stripe test-mode account, 6/6 PASS — see `docs/G2_SANDBOX_VALIDATION.md`.**
 - Real webhook delivery and signature verification against Stripe's servers.
 - 3DS/redirect/async payment-method flows end-to-end.
 - Settlement, disputes, payouts — outside G2 entirely (G2-H).
@@ -287,4 +288,6 @@ Money: integer minor units everywhere (`BigNumber`), **no float arithmetic.**
    (all 219 existing tests preserved).
 9. **Docs:** PAYMENTS.md update + G2 audit/testing/matrix/sandbox docs; roadmap
    and readiness report updated factually; **Gate 3 stays FAIL**; G2-G stays
-   BLOCKED/NOT TESTED.
+   BLOCKED/NOT TESTED. **[As planned on 2026-11-12; since superseded — G2-G
+   executed 2026-12-05, 6/6 PASS, test mode; Gate 3 now PASS (local,
+   test-mode), see `docs/G2_SANDBOX_VALIDATION.md`.]**

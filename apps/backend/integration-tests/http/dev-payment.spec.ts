@@ -51,10 +51,10 @@ import {
  *      side. Tests 3-4 only cover sequential retries.
  *
  * This suite deliberately makes no claim about real-payment readiness: a
- * simulated success is not a payment integration, and Gate 3 stays FAIL
- * until a real gateway is integrated (G2). The tests exist to prove the
- * development provider's lifecycle, safeguards, and order-state
- * consistency — nothing more.
+ * simulated success is not a payment integration. Gate 3 later moved
+ * FAIL -> PASS (local, test-mode) at G2-G (2026-12-05); this suite still
+ * proves only the development provider's lifecycle, safeguards, and
+ * order-state consistency — nothing more.
  *
  * Fixtures: the database is pre-migrated with the app's documented
  * clean-install step (`pnpm run db:migrate`), which seeds the store,

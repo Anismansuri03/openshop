@@ -14,7 +14,7 @@ import type {
   RefundPaymentOutput,
   WebhookActionResult,
 } from "@medusajs/framework/types"
-import { PaymentSessionStatus } from "@medusajs/framework/utils"
+import { PaymentActions, PaymentSessionStatus } from "@medusajs/framework/utils"
 
 /**
  * Provider-neutral payment provider contract (G2).
@@ -36,6 +36,14 @@ import { PaymentSessionStatus } from "@medusajs/framework/utils"
  *  - state visibility: getPaymentStatus reflects the provider's own view;
  *  - webhook security (when the adapter signs webhooks): an unverifiable
  *    delivery is REJECTED — it never resolves into an action.
+ *
+ * Capability declarations (G16): the two optional behaviors — decline
+ * handling and signed webhooks — are declared EXPLICITLY by the caller
+ * as supported (with the data to exercise them) or unsupported (with a
+ * reason). A capability can never be silently skipped: omitting the
+ * declaration, or contradicting it, is an input error, and every run
+ * returns the declarations alongside the executed checks
+ * (docs/G16_CONFORMANCE_TESTING.md).
  *
  * How it runs: the full contract is exercised against the simulator in unit
  * tests (credential-free, offline). Running it against the official Stripe
@@ -62,6 +70,36 @@ export type ContractableProvider = {
   ): Promise<WebhookActionResult>
 }
 
+/** One explicit capability declaration: supported, or unsupported + reason. */
+export type CapabilityDeclaration =
+  | { supported: true }
+  | { supported: false; reason: string }
+
+/**
+ * Every optional contract behavior, declared explicitly. Missing or
+ * contradictory declarations are input errors — there is no default
+ * that silently skips a capability.
+ */
+export type ContractCapabilities = {
+  /**
+   * Decline handling: initiate with `declineData`, authorize must return
+   * ERROR, and a retry must STAY ERROR.
+   */
+  decline: CapabilityDeclaration
+  /**
+   * Signed webhooks: an unverifiable delivery must be rejected (throw),
+   * never resolve into an action.
+   */
+  signedWebhooks: CapabilityDeclaration
+}
+
+/** A declaration as returned alongside the executed checks. */
+export type ContractDeclaration = {
+  capability: keyof ContractCapabilities
+  supported: boolean
+  reason?: string
+}
+
 export type PaymentProviderContractInput = {
   /** Human-readable provider name, used in failure messages. */
   name: string
@@ -79,14 +117,19 @@ export type PaymentProviderContractInput = {
   initiateData?: Record<string, unknown>
   /**
    * Provider-specific initiation data that must produce a FAILED
-   * authorization (e.g. the simulator's decline scenario). Skips the
-   * failure checks when absent.
+   * authorization (e.g. the simulator's decline scenario). Required when
+   * `capabilities.decline` is `{ supported: true }`; must be absent when
+   * the capability is declared unsupported.
    */
   declineData?: Record<string, unknown>
   /** Status authorizePayment must return on the success path. */
   expectedAuthorizeStatus: PaymentSessionStatus
-  /** Run the signed-webhook rejection check. */
-  signedWebhooks: boolean
+  /**
+   * Explicit declarations for every optional capability. Required — the
+   * run fails fast when a declaration is missing, malformed, or
+   * contradicts the supplied data.
+   */
+  capabilities: ContractCapabilities
   /** Extract integer minor units from provider-returned data. */
   getAmountMinor(data: Record<string, unknown> | undefined): number
 }
@@ -121,14 +164,85 @@ async function expectRejection(
 }
 
 /**
- * Run the contract. Returns the list of checks that passed; the first
- * violation rejects with a ProviderContractViolation naming the check.
+ * Run the contract. Returns the list of checks that passed plus the
+ * capability declarations the run honored; the first violation rejects
+ * with a ProviderContractViolation naming the check. Missing or
+ * contradictory declarations reject with a plain input error BEFORE any
+ * check runs — a capability is never silently skipped.
  */
 export async function runPaymentProviderContract(
   input: PaymentProviderContractInput
-): Promise<{ checks: string[] }> {
+): Promise<{ checks: string[]; declarations: ContractDeclaration[] }> {
   const checks: string[] = []
   const { provider } = input
+
+  // --- Capability declaration validation (fail fast, before checks) ---
+  const capabilities = input.capabilities as
+    | ContractCapabilities
+    | undefined
+  if (!capabilities || typeof capabilities !== "object") {
+    throw new Error(
+      'contract input error: "capabilities" is required — every optional ' +
+        "capability must be explicitly declared as supported or unsupported " +
+        "(see docs/G16_CONFORMANCE_TESTING.md)."
+    )
+  }
+  for (const key of ["decline", "signedWebhooks"] as const) {
+    const declaration = capabilities[key] as CapabilityDeclaration | undefined
+    if (
+      !declaration ||
+      typeof declaration !== "object" ||
+      typeof declaration.supported !== "boolean"
+    ) {
+      throw new Error(
+        `contract input error: capabilities.${key} must be declared as ` +
+          '{ supported: true } or { supported: false, reason: "..." }.'
+      )
+    }
+    if (
+      declaration.supported === false &&
+      (typeof declaration.reason !== "string" || !declaration.reason.trim())
+    ) {
+      throw new Error(
+        `contract input error: capabilities.${key} is declared unsupported ` +
+          "but has no non-empty reason."
+      )
+    }
+  }
+  if (capabilities.decline.supported) {
+    if (
+      !input.declineData ||
+      Object.keys(input.declineData).length === 0
+    ) {
+      throw new Error(
+        "contract input error: capabilities.decline is supported but " +
+          "declineData is missing — supply initiation data that fails " +
+          "authorization, or declare the capability unsupported."
+      )
+    }
+  } else if (input.declineData !== undefined) {
+    throw new Error(
+      "contract input error: capabilities.decline is declared unsupported " +
+        "but declineData was provided — resolve the contradiction."
+    )
+  }
+
+  const declarations: ContractDeclaration[] = [
+    {
+      capability: "decline",
+      supported: capabilities.decline.supported,
+      ...(capabilities.decline.supported
+        ? {}
+        : { reason: capabilities.decline.reason }),
+    },
+    {
+      capability: "signedWebhooks",
+      supported: capabilities.signedWebhooks.supported,
+      ...(capabilities.signedWebhooks.supported
+        ? {}
+        : { reason: capabilities.signedWebhooks.reason }),
+    },
+  ]
 
   const check = async (
     name: string,
@@ -317,7 +431,7 @@ export async function runPaymentProviderContract(
     )
   })
 
-  if (input.declineData) {
+  if (input.capabilities.decline.supported) {
     await check("decline-stays-failed", async () => {
       const initiated = await provider.initiatePayment({
         amount: input.amountMain,
@@ -346,9 +460,23 @@ export async function runPaymentProviderContract(
         )
       }
     })
+  } else {
+    await check("decline-declared-unsupported", async () => {
+      // Contradictions (declineData present) are rejected at input
+      // validation; this check pins the explicit declaration into the
+      // recorded output so an unsupported capability is visible, never
+      // silently skipped. There is no behavioral probe that can prove a
+      // provider cannot decline — that limitation is documented in
+      // docs/G16_CONFORMANCE_TESTING.md.
+      if (input.declineData !== undefined) {
+        throw new Error(
+          "declineData is present although decline is declared unsupported"
+        )
+      }
+    })
   }
 
-  if (input.signedWebhooks) {
+  if (input.capabilities.signedWebhooks.supported) {
     await check("webhook-rejects-unverifiable-payload", async () => {
       if (!provider.getWebhookActionAndData) {
         throw new Error(
@@ -372,7 +500,34 @@ export async function runPaymentProviderContract(
         `unverifiable webhook resolved with action "${resolvedAction}" — it must be rejected`
       )
     })
+  } else {
+    await check("webhook-declared-unsupported", async () => {
+      // Safety probe: a provider without signed webhooks must still never
+      // RESOLVE an action from an unverifiable delivery. Throwing or
+      // acknowledging with not_supported are the only safe outcomes; any
+      // applied action fails the declaration.
+      if (!provider.getWebhookActionAndData) {
+        return
+      }
+      let resolvedAction: string | null = null
+      try {
+        const result = await provider.getWebhookActionAndData({
+          data: {},
+          rawData: Buffer.from("{}"),
+          headers: {},
+        })
+        resolvedAction = result.action
+      } catch {
+        return
+      }
+      if (resolvedAction !== PaymentActions.NOT_SUPPORTED) {
+        throw new Error(
+          `provider declares signed webhooks unsupported, yet an unverifiable ` +
+            `delivery resolved with action "${resolvedAction}"`
+        )
+      }
+    })
   }
 
-  return { checks }
+  return { checks, declarations }
 }

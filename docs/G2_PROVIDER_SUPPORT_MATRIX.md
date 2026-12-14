@@ -5,8 +5,11 @@
 > time and vary by merchant country, customer country, account type and
 > regulatory approval. **No claim of universal global availability is made.**
 >
-> **No credentials exist for any provider listed here.** Nothing below was
-> validated against a live or sandbox account (G2-G remains BLOCKED).
+> **No credentials are stored in this repository or in git.** Nothing below
+> was validated against a live or sandbox account when this document was
+> written (G2-G was BLOCKED); **G2-G has since been executed on 2026-12-05
+> against a real Stripe test-mode account — 6/6 PASS** (`docs/G2_SANDBOX_VALIDATION.md`).
+> Country/eligibility claims below remain unaudited.
 
 ## 1. Country / eligibility summary (merchant onboarding)
 

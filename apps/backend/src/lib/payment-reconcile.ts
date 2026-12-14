@@ -94,6 +94,16 @@ export function classifyReconcile(input: {
     localStatus === "captured" ||
     input.paymentCapturedAt !== null
 
+  // Medusa records a capture on payment.captured_at and does NOT advance
+  // payment_session.status past "authorized": upstream normalizes CAPTURED
+  // to AUTHORIZED when authorizing, and the capture path only writes
+  // captured_at. Comparing the raw session status against the provider
+  // would therefore flag every successfully captured payment as drift, so
+  // the effective local state is derived from captured_at.
+  const effectiveLocalStatus = input.paymentCapturedAt
+    ? "captured"
+    : localStatus
+
   if (providerCaptured && !input.paymentCapturedAt) {
     // The provider says the money is captured but Medusa has no capture
     // recorded on the payment — the most actionable class of drift
@@ -113,16 +123,16 @@ export function classifyReconcile(input: {
     return { classification: "capture_mismatch", details }
   }
 
-  if (localStatus !== providerStatus) {
+  if (effectiveLocalStatus !== providerStatus) {
     details.push(
-      `Local session status "${localStatus}" does not match provider status ` +
+      `Local status "${effectiveLocalStatus}" does not match provider status ` +
         `"${providerStatus}".`
     )
     return { classification: "status_mismatch", details }
   }
 
   details.push(
-    `In sync: session and provider both report "${localStatus}"` +
+    `In sync: local and provider both report "${effectiveLocalStatus}"` +
       (localCaptured ? ", capture recorded." : ".")
   )
   return { classification: "in_sync", details }

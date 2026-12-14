@@ -94,7 +94,8 @@ Consequences that are policy, not accident:
 Every item is pass/fail; a single fail stops the release.
 
 1. **Gate review:** launch gates read from the readiness report; **gate 3
-   must be PASS** (currently FAIL — G2). Gates 8/10/12 must not be
+   must be PASS** (cleared 2026-12-05 at G2-G — local, test-mode; live
+   mode still untested). Gates 8/10/12 must not be
    UNVERIFIED/FAIL without an explicit, recorded acceptance.
 2. **Working tree clean:** all current uncommitted work (G10-A CI fix,
    G10-B turbo fixes, G10-C docs, and the pre-existing session changes)

@@ -33,5 +33,12 @@ if (process.env.TEST_TYPE === "integration:http") {
   // `db:migrate` exit codes (checked wrapper). Needs PostgreSQL.
   module.exports.testMatch = ["**/integration-tests/migrate/*.spec.[jt]s"];
 } else if (process.env.TEST_TYPE === "unit") {
-  module.exports.testMatch = ["**/src/**/__tests__/**/*.unit.spec.[jt]s"];
+  // The second glob is the G16 extension-template suite: provider
+  // templates under examples/ ship their own conformance specs and must
+  // run in the same unit task. Additive only — the src glob is
+  // unchanged.
+  module.exports.testMatch = [
+    "**/src/**/__tests__/**/*.unit.spec.[jt]s",
+    "**/examples/**/__tests__/**/*.unit.spec.[jt]s",
+  ];
 }

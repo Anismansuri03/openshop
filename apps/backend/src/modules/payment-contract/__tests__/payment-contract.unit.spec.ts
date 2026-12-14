@@ -1,6 +1,9 @@
 import { PaymentSessionStatus } from "@medusajs/framework/utils"
 import { SimPaymentProvider } from "../../sim-payment/services/sim-payment-provider"
-import type { ContractableProvider } from "../contract"
+import type {
+  ContractableProvider,
+  PaymentProviderContractInput,
+} from "../contract"
 import {
   ProviderContractViolation,
   runPaymentProviderContract,
@@ -40,7 +43,12 @@ const simContractInput = (provider: SimPaymentProvider) => ({
   initiateData: {},
   declineData: { scenario: "decline" },
   expectedAuthorizeStatus: PaymentSessionStatus.AUTHORIZED,
-  signedWebhooks: true,
+  // G16: both optional capabilities are explicitly declared supported —
+  // the simulator exercises decline handling and signed webhooks.
+  capabilities: {
+    decline: { supported: true },
+    signedWebhooks: { supported: true },
+  } as const,
   getAmountMinor: (data: Record<string, unknown> | undefined): number => {
     const state = (data as { sim_payment?: { amount_minor?: unknown } })
       ?.sim_payment
@@ -71,6 +79,12 @@ describe("runPaymentProviderContract against the payment simulator", () => {
       simContractInput(makeSimProvider())
     )
     expect(result.checks).toEqual(FULL_CONTRACT_CHECKS)
+    // G16: the run records the declarations it honored — both optional
+    // capabilities are explicitly supported here, never silently skipped.
+    expect(result.declarations).toEqual([
+      { capability: "decline", supported: true },
+      { capability: "signedWebhooks", supported: true },
+    ])
   })
 })
 
@@ -151,7 +165,23 @@ async function captureViolation(
       expectedAmountMinor: 1050,
       declineData,
       expectedAuthorizeStatus: PaymentSessionStatus.AUTHORIZED,
-      signedWebhooks: false,
+      // G16: declarations for this deliberately broken test double —
+      // decline only when the caller supplied decline data, and never
+      // signed webhooks (the double implements no webhook handler).
+      capabilities: {
+        decline: declineData
+          ? { supported: true }
+          : {
+              supported: false,
+              reason:
+                "deliberately broken test double; decline is out of scope",
+            },
+        signedWebhooks: {
+          supported: false,
+          reason:
+            "deliberately broken test double; no webhook handler is implemented",
+        },
+      },
       getAmountMinor: (data) =>
         Number((data as { amount_minor?: unknown } | undefined)?.amount_minor),
     })
@@ -191,5 +221,147 @@ describe("runPaymentProviderContract rejects broken providers", () => {
     expect(violation.name).toBe("ProviderContractViolation")
     expect(typeof violation.check).toBe("string")
     expect(violation.check.length).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * G16: capability declarations are explicit. A missing, malformed, or
+ * contradictory declaration is an input error; an unsupported
+ * capability is recorded as a check with its reason — never silently
+ * skipped; and the unsupported-webhook declaration carries a behavioral
+ * safety probe.
+ */
+describe("capability declarations are explicit (G16)", () => {
+  const asInput = (value: unknown): PaymentProviderContractInput =>
+    value as PaymentProviderContractInput
+
+  it("rejects a run with no capabilities declaration", async () => {
+    const base = simContractInput(makeSimProvider())
+    await expect(
+      runPaymentProviderContract(
+        asInput({ ...base, capabilities: undefined })
+      )
+    ).rejects.toThrow(/capabilities.*required/)
+  })
+
+  it("rejects an unsupported declaration with no reason", async () => {
+    const base = simContractInput(makeSimProvider())
+    await expect(
+      runPaymentProviderContract(
+        asInput({
+          ...base,
+          capabilities: {
+            decline: { supported: false },
+            signedWebhooks: { supported: true },
+          },
+        })
+      )
+    ).rejects.toThrow(/decline.*no non-empty reason/)
+  })
+
+  it("rejects decline-supported when declineData is missing", async () => {
+    const base = simContractInput(makeSimProvider())
+    await expect(
+      runPaymentProviderContract(
+        asInput({
+          ...base,
+          declineData: undefined,
+          capabilities: {
+            decline: { supported: true },
+            signedWebhooks: { supported: true },
+          },
+        })
+      )
+    ).rejects.toThrow(/declineData is missing/)
+  })
+
+  it("rejects the contradiction of unsupported decline with declineData", async () => {
+    const base = simContractInput(makeSimProvider())
+    await expect(
+      runPaymentProviderContract(
+        asInput({
+          ...base,
+          capabilities: {
+            decline: { supported: false, reason: "not modeled" },
+            signedWebhooks: { supported: true },
+          },
+        })
+      )
+    ).rejects.toThrow(/declared unsupported but declineData was provided/)
+  })
+
+  it("records unsupported declarations as checks with their reasons", async () => {
+    const base = simContractInput(makeSimProvider())
+    const result = await runPaymentProviderContract({
+      ...base,
+      declineData: undefined,
+      capabilities: {
+        decline: { supported: false, reason: "not modeled by this run" },
+        signedWebhooks: {
+          supported: false,
+          reason: "not modeled by this run",
+        },
+      },
+    })
+    expect(result.checks).toEqual(
+      FULL_CONTRACT_CHECKS.map((name) =>
+        name === "decline-stays-failed"
+          ? "decline-declared-unsupported"
+          : name === "webhook-rejects-unverifiable-payload"
+            ? "webhook-declared-unsupported"
+            : name
+      )
+    )
+    expect(result.declarations).toEqual([
+      {
+        capability: "decline",
+        supported: false,
+        reason: "not modeled by this run",
+      },
+      {
+        capability: "signedWebhooks",
+        supported: false,
+        reason: "not modeled by this run",
+      },
+    ])
+  })
+
+  it("fails the unsupported-webhook declaration when an unverifiable delivery still resolves an action", async () => {
+    const sim = makeSimProvider()
+    const permissive: ContractableProvider = {
+      getIdentifier: () => sim.getIdentifier(),
+      initiatePayment: (input) => sim.initiatePayment(input),
+      authorizePayment: (input) => sim.authorizePayment(input),
+      capturePayment: (input) => sim.capturePayment(input),
+      refundPayment: (input) => sim.refundPayment(input),
+      cancelPayment: (input) => sim.cancelPayment(input),
+      getPaymentStatus: (input) => sim.getPaymentStatus(input),
+      // The defect: this "provider" accepts unsigned deliveries and
+      // resolves them into an applied action.
+      getWebhookActionAndData: async () => ({ action: "captured" as const }),
+    }
+    let caught: unknown
+    try {
+      await runPaymentProviderContract({
+        ...simContractInput(sim),
+        provider: permissive,
+        capabilities: {
+          decline: { supported: true },
+          signedWebhooks: {
+            supported: false,
+            reason: "claims to have no signed webhook support",
+          },
+        },
+      })
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(ProviderContractViolation)
+    expect((caught as ProviderContractViolation).check).toBe(
+      "webhook-declared-unsupported"
+    )
+    expect((caught as ProviderContractViolation).message).toMatch(
+      /resolved with action "captured"/
+    )
   })
 })

@@ -56,7 +56,7 @@ MIT-licensed codebase.
 | Customer accounts (register, login, order history, address book) | Implemented in the storefront; guest checkout is the E2E-verified path |
 | Admin dashboard (`/app`) | Working — catalog, orders, settings |
 | Local search facets on the store page | Working — index seeded on backend boot |
-| Real payment providers (Stripe etc.) | **Not wired** — simulated development provider + manual test provider only |
+| Real payment providers (Stripe etc.) | **Wired (official `@medusajs/payment-stripe`) and validated in Stripe test mode (G2-G, 6/6, 2026-12-05)** — no credentials in this repo; checkout with nothing configured runs on the simulated/test providers; live mode, 3DS/redirect and disputes untested |
 | Production deployment guides / hardening | **Not provided** — see ROADMAP.md |
 
 ## Architecture
@@ -187,9 +187,10 @@ the storefront is connected to. Payments are never captured or fulfilled.
 
 - Not production-ready: no deployment/hardening guide, default dev secrets in
   templates, no observability stack.
-- Not a Shopify replacement claim: no real payment provider wired (only
-  clearly labelled simulated/test providers — a simulated payment is not a
-  payment integration), no
+- Not a Shopify replacement claim: the real payment provider (Stripe) is
+  wired but only validated in **test mode** (G2-G), with no credentials in
+  this repository — a simulated payment is not a
+  payment integration, no
   multi-tenant SaaS, no app store, no official Shopify affiliation.
 - Not free of responsibility: self-hosting means you operate PostgreSQL,
   backups, TLS, and PCI scope yourself if you ever add real payments.

@@ -12,11 +12,12 @@ single server, and what has — and has not — actually been tested.
 > behaviour read from source code rather than run. Do not treat an untested
 > section as a proven procedure.
 
-> **Payments honesty (gate 3 = FAIL).** This deployment includes a
-> *simulated* development payment provider. A simulated payment is not a
-> payment integration; no real money ever moves, and production boot with the
-> provider requires an explicit acknowledgement flag (section 8.1). See
-> [PAYMENTS.md](PAYMENTS.md).
+> **Payments honesty:** this deployment includes a *simulated* development
+> payment provider by default. The official Stripe provider is wired and was
+> validated in **test mode** (G2-G, 2026-12-05), but no credentials ship with
+> this repository and no real money moves in the configuration described here;
+> production boot with the dev provider requires an explicit acknowledgement
+> flag (section 8.1). See [PAYMENTS.md](PAYMENTS.md).
 
 ---
 
@@ -476,7 +477,8 @@ simulated total database loss — all on ports that never touched 8000/9000.
 **What this does not prove:** behaviour behind a reverse proxy or TLS
 certificate (none available), on a different OS or network topology, under a
 process manager, with real DNS/domains, with Redis, with a real payment
-provider (gate 3 stays FAIL), or across an N → N+1 version upgrade (single
+provider (this deployment test used simulated providers only — the Stripe
+provider was validated separately in test mode at G2-G, 2026-12-05), or across an N → N+1 version upgrade (single
 version; release engineering is G10).
 
 ---

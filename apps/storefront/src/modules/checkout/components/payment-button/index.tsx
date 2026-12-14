@@ -41,7 +41,19 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         <ManualTestPaymentButton notReady={notReady} data-testid={dataTestId} />
       )
     default:
-      return <Button disabled>Select a payment method</Button>
+      // G16 boundary gap G-1: with NO provider selected yet, keep the
+      // disabled prompt. But once a provider the storefront has no
+      // specialized button for is selected (for example a third-party
+      // provider added through the extension seam), checkout must not
+      // dead-end: the generic path below places the order exactly like
+      // the test providers do, for providers whose confirmation is
+      // server-side/webhook driven. Providers needing client-side
+      // confirmation (Stripe elements, redirects) add their own branch
+      // above — see docs/EXTENSIBILITY.md (storefront contract).
+      if (!paymentSession?.provider_id) {
+        return <Button disabled>Select a payment method</Button>
+      }
+      return <ManualTestPaymentButton notReady={notReady} />
   }
 }
 

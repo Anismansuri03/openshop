@@ -75,11 +75,13 @@ different session route and always answers 401 — it is not a credential bug.
 
 Each item is tracked with an acceptance test in [ROADMAP.md](../ROADMAP.md).
 
-- **Payments:** only simulated/test providers exist (manual test +
-  development). Stripe (or any real provider)
-  is not wired, and a simulated successful payment is not a payment
-  integration (G5 does not raise payment readiness; Gate 3 stays FAIL).
-  PCI scope becomes yours the moment a real one is (P0-6/P1).
+- **Payments:** the official Stripe provider is wired and was validated
+  against a real Stripe **test-mode** account (G2-G, 6/6, 2026-12-05 —
+  `docs/G2_SANDBOX_VALIDATION.md`), but **no credentials live in this
+  repository** and checkout with nothing configured runs on simulated/test
+  providers (manual test + development). **Live mode, 3DS/redirect and
+  disputes are UNTESTED**; PCI scope becomes yours the moment you enable a
+  real one (P0-6/P1).
 - **Tax:** no tax rates are seeded, so checkout totals contain no tax
   (P1-9). Configure rates for your jurisdictions and re-test.
 - **Rate limiting:** `/auth/*` is rate-limited (in-memory, per instance —

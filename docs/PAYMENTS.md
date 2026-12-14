@@ -2,12 +2,13 @@
 
 > **Honesty first.** This repository does not process real money. Checkout
 > runs on simulated/test providers; the official Stripe provider is wired in
-> but **registers only when real credentials are present** — and none exist
-> in this repository or environment. A simulated successful payment is
-> **not** a payment integration: **Gate 3 (payments) stays FAIL** until a
-> real gateway is integrated and verified against its sandbox (roadmap
-> **G2**, gate **G2-G — BLOCKED on external credentials**). Nothing in this
-> document changes that status.
+> but **registers only when real credentials are present**. A simulated
+> successful payment is **not** a payment integration — so **G2-G was run
+> against a real Stripe test-mode account on 2026-12-05 (6/6 PASS)** and
+> **Gate 3 (payments) moved FAIL → PASS (local, test-mode)**; see
+> `docs/G2_SANDBOX_VALIDATION.md`. **Scope: test mode only — live mode,
+> 3DS/redirect and disputes remain UNTESTED.** Nothing else in this
+> document claims more than that.
 
 ## What exists today
 
@@ -200,9 +201,10 @@ two-step database procedure).
 
 G2 built the **provider-neutral machinery** a real gateway plugs into, plus
 the official Stripe adapter in a credential-free configuration. Everything
-below is locally verifiable; the one thing that is not — running a real
-Stripe sandbox — is explicitly **BLOCKED** (no credentials exist; it is
-never simulated or claimed).
+below is locally verifiable; running a real Stripe sandbox was **BLOCKED**
+when this section was written — **it has since been executed (G2-G,
+2026-12-05, 6/6 PASS, test mode; `docs/G2_SANDBOX_VALIDATION.md`)** and is
+never simulated or claimed here.
 
 ### Official Stripe provider (offline-validated)
 
@@ -305,13 +307,14 @@ offline subset only — its end-to-end run belongs to G2-G.
 
 ### What G2 does NOT claim
 
-- **G2-G — real Stripe sandbox validation: BLOCKED / NOT TESTED** (no
-  credentials; see `docs/G2_SANDBOX_VALIDATION.md`). No sandbox checkout,
-  no real signed delivery from Stripe, no real capture/refund is claimed
-  anywhere.
-- Settlement, disputes, payouts: out of scope (G2-H).
-- **Gate 3 stays FAIL.** Until G2-G runs with real credentials, do not
-  describe this project as payment-ready.
+- **G2-G — real Stripe sandbox validation: DONE 2026-12-05, 6/6 PASS**
+  (test-mode account, `livemode:false`; evidence and both findings in
+  `docs/G2_SANDBOX_VALIDATION.md`). Still **not** claimed: live-mode
+  operation, 3DS/redirect flows, settlement, disputes, payouts.
+- Settlement, disputes, payouts: out of scope (G2-H), untested.
+- **Gate 3 moved FAIL → PASS (local, test-mode)** on the strength of
+  G2-G alone. Until live mode is exercised, do not describe this project
+  as processing real money.
 
 ## Relationship to G5 (development payment provider)
 
@@ -323,7 +326,9 @@ G5 remains deliberately **not** a step toward claiming payment readiness:
 - It proves **nothing** about real money: no card data, no gateway, no
   settlement, no dispute handling, no PCI scope.
 
-**Gate 3 stays FAIL.** The remaining payments step is **G2-G**: verify the
-already-wired official Stripe provider against a real Stripe sandbox
-account with credentials, then record signed-webhook and checkout/refund
-tests. Until that lands, do not describe this project as payment-ready.
+**Gate 3 moved FAIL → PASS (local, test-mode) at G2-G (2026-12-05)** — the
+official Stripe provider was verified against a real Stripe test-mode
+account with credentials (6/6 items, `docs/G2_SANDBOX_VALIDATION.md`).
+Still not claimed: live-mode operation, 3DS/redirect flows, settlement,
+disputes. Until live mode is exercised, do not describe this project as
+processing real money.
