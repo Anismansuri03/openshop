@@ -30,7 +30,9 @@ Consequences that are policy, not accident:
   **[Gate 3 cleared 2026-12-05 — PASS (local, test-mode), G2-G 6/6; this
   condition no longer triggers. Standing blockers now: the dependency audit
   (`docs/SECURITY_ADVISORIES.md`, blocking on tag refs), gates 8/12
-  UNVERIFIED, zero releases.]**
+  UNVERIFIED, zero releases. [Superseded later 2026-12-14: G13 remediated
+  the audit to 0 records / exit 0 — it no longer stands as a blocker;
+  remaining: gates 8/12 UNVERIFIED, zero releases, the rest of §6.]]**
 - No tag may be cut before the remote CI verification (G9) is green.
   **[Satisfied 2026-11-12: run 43197912861 green.]**
 - Everything in §6 marked "outstanding" must be closed first.
@@ -146,7 +148,11 @@ Every item is pass/fail; a single fail stops the release.
      the acknowledged unfixable `deepmerge` low**, i.e. back within the
      known-acceptable state (acknowledgment still required in release
      notes; the exit code is still honestly non-zero). See
-     [SECURITY_ADVISORIES.md](SECURITY_ADVISORIES.md).
+     [SECURITY_ADVISORIES.md](SECURITY_ADVISORIES.md). **G13
+     (2026-12-14): the authorized overrides/bumps cleared every record —
+     `pnpm audit --prod` and `pnpm audit` both exit 0 with 0 records, so
+     this sub-item's exit-0 requirement is now met with no acknowledgment
+     needed** (see the "G13 update" section).
 6. **Upgrade test N→N+1** [currently NOT TESTED — single version only]:
    install previous tag, migrate, back up, upgrade, verify data intact
    (procedure in UPGRADING.md).

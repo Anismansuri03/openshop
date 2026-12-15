@@ -122,7 +122,9 @@ deployment (Medusa backend + Next.js storefront, no custom OTLP exporter).
   selector override (G10-F section below). The exit code is recorded
   honestly and not suppressed. **[Superseded 2026-12-14: the feed now
   reports 22 production instances across 21 records — `deepmerge` itself
-  has vanished from the feed; see the G2-G follow-up section above.]**
+  has vanished from the feed; see the G2-G follow-up section above —
+  and was fully remediated the same day at G13: both audits now exit 0
+  with zero records; see the G13 update below.]**
 
 ## G10-E update (2026-11-08): feed drift — 1 → 3 records
 
@@ -200,6 +202,11 @@ acknowledgment are gone; nothing was dismissed, filtered, or downgraded.
 
 ## G2-G follow-up update (2026-12-14): feed drift — 1 → 22 production records
 
+**[Superseded 2026-12-14 (same day, later): G13 remediation below applied —
+all 21 records fixed, `pnpm audit --prod` and `pnpm audit` both now exit 0.
+The "OPEN, no fix applied" table and "Not fixed" notes below are kept as the
+accurate record of the pre-remediation state.]**
+
 Recorded during the authorized G16+G2-G commit/push cycle (commit `b95a2f4`,
 run [`49295235132`](https://github.com/Anismansuri03/openshop/actions/runs/49295235132)):
 GitHub's push response reported *"24 vulnerabilities ... (6 high, 17 moderate,
@@ -271,6 +278,103 @@ Columns: severity · GHSA · package · vulnerable → fixed · audit path and n
 - Reproduce: `pnpm audit --prod` / `pnpm audit --prod --json` (see
   [Reproducing the audit](#reproducing-the-audit)). Raw JSON preserved
   outside the repository at `%TEMP%\opencode\audit-prod.json`.
+
+## G13 update (2026-12-14): remediation approved and applied — 22 → 0 production records
+
+Dependency changes for this remediation were explicitly authorized by the
+user as the G13 scope (apply overrides/bumps for fixable advisories, re-run
+`pnpm audit --prod` + the full battery + lint, record results). Applied with
+the pinned `pnpm@10.11.1`.
+
+### What was applied
+
+| Change | Resolved (after) | Advisory records addressed |
+| --- | --- | --- |
+| override `cross-spawn: ^7.1.1` | 7.1.2 | GHSA-ghv9-86vm-4v8m (critical) + GHSA-m6qr-m48x-3xhh + GHSA-w3gc-668g-rf8f (high) — `@medusajs/cli > execa` path |
+| override `react-router: ^7.18.5` + `react-router-dom: ^7.18.5` (lockstep) | 7.18.7 | 6 records (3 high / 3 moderate) — dashboard path |
+| override `minimatch@^11.0.0: ^11.0.8` | 11.0.13 | GHSA-cf2h-pxjq-68xw (high) + GHSA-c859-jr93-m5j4 + GHSA-hqmv-qgp3-jx75 (moderate) — `@medusajs/cli > glob` path |
+| override `minimatch@^10.0.0: ^11.0.8` | 11.0.13 | GHSA-c859-jr93-m5j4 on the **dev** `typescript-estree` copy (no 10.x fix published; lint/tsc are the canary — both exit 0) |
+| override `glob@13.0.6: ^14.0.6` (bumped from the existing `^14.0.2`) | 14.0.9 | GHSA-qxr8-q827-836c — the prior `^14.0.2` resolved 14.0.4, still in the vulnerable range `<=14.0.5` |
+| override `glob@7.2.3: ^14.0.6` | 14.0.9 | GHSA-c6wh-w8c3-cv3g on the yalc path — **paired with the yalc patch below** |
+| override `i18next: ^26.3.4` | 26.7.2 | GHSA-6jcc-5g8w-32mx (moderate) — **3-major bump (23 → 26)**; `react-i18next@13.5.0` peer is `i18next >= 23.2.3` (accepts 26); dashboard compiles in the build |
+| override `terser: ^5.51.3` | 5.51.4 | GHSA-6jpm-p5cq-9q44 (moderate) — vite path |
+| override `protobufjs: ^7.6.6` | 7.6.6 | GHSA-vr58-973w-rrxh (moderate) + GHSA-85hq-9rm8-3w8q (low) — OTLP grpc path |
+| override `js-yaml@^3.0.0: ^3.15.2` / `js-yaml@^4.0.0: ^4.3.2` | 3.15.3 / 4.3.3 | **dev-only** eslint tooling records (all-deps audit) |
+| direct bump `next` 15.5.28 → 15.5.29 (`apps/storefront/package.json`, exact pin) | 15.5.29 | GHSA-7qx7-33qx-rqx2 + GHSA-f3mh-rxg3-f5g2 + GHSA-pc58-hwjq-p385 (moderate) |
+
+All overrides are written to **both** root `package.json#pnpm.overrides` and
+`pnpm-workspace.yaml#overrides:` (annotated with GHSA references), per the
+standing sync policy.
+
+### yalc patch (pairs with the `glob@7.2.3` override)
+
+yalc calls `util.promisify(require("glob"))` — the callback API removed in
+glob v9+, so the override alone would break its `copyDirSafe`. Applied
+`pnpm patch yalc@1.0.0-pre.53`: `src/sync-dir.js` now resolves the promise
+API when present (`globMod.glob`) and falls back to promisify otherwise.
+Functional test against glob 14.0.9: `copyDirSafe` copies a nested + dotfile
+tree with a content check — **PASS**. The `patchedDependencies` entry lives
+in `pnpm-workspace.yaml`; pnpm 10.11.1's warning names
+`pnpm.patchedDependencies` as ignored in `package.json` (the mirror copy is
+kept for the sync policy).
+
+### Result
+
+| Metric | Before (earlier 2026-12-14) | After (G13) |
+| --- | --- | --- |
+| `pnpm audit --prod` | 22 instances / 21 records (1 critical / 6 high / 14 moderate / 1 low) — exit **1** | **0 instances / 0 records — "No known vulnerabilities found", exit 0** |
+| `pnpm audit` (all dependencies) | 26 instances / 24 records — exit **1** | **0 / 0 — exit 0** |
+
+Nothing was dismissed, filtered, or downgraded: both fresh JSON feeds report
+zero advisories. The `deepmerge` low had already vanished from the feed
+upstream (recorded in the G2-G section). **Zero residuals in either scope.**
+
+### Override location — G13 empirical note (contradiction recorded, not smoothed)
+
+This run's pnpm 10.11.1 warned that `pnpm.overrides` **and**
+`pnpm.patchedDependencies` in `package.json` are "no longer read", while the
+lockfile resolutions demonstrably changed (cross-spawn 7.0.6 → 7.1.2,
+i18next 23 → 26, etc.) and both audits went to exit 0. With both copies
+present, the applying source is therefore `pnpm-workspace.yaml` — which
+**reverses the ordering recorded in the 2026-11-08 finding below** (workspace
+ignored, package.json applied). The earlier discrepancy is not fully
+explained and is recorded as such; both copies are kept in sync either way,
+and the standing rule stands: **an override change is only trusted after a
+fresh audit proves it applied**, never from install success or the warning
+alone.
+
+### Full battery after the final state (exact results)
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Frozen install (CI path) | `pnpm install --frozen-lockfile` | **0** (lockfile consistent) |
+| Production audit | `pnpm audit --prod` | **0** (0 records) |
+| All-deps audit | `pnpm audit` | **0** (0 records) |
+| Lint | `pnpm run lint` (turbo, both apps) | **0** — 0 errors / 30 warnings (unchanged) |
+| Backend types | `pnpm --filter @dtc/backend exec tsc --noEmit` | **0** |
+| Storefront types | `pnpm --filter @dtc/storefront exec tsc --noEmit` | **0** |
+| Backend unit | `pnpm --filter @dtc/backend test` | **0** — **194/194** (13 suites) |
+| Storefront unit | `pnpm --filter @dtc/storefront test` | **0** — **95/95** (9 files) |
+| Production build | `pnpm run build` with CI's `NEXT_PUBLIC_BASE_URL=https://ci-build.example` | **0** — 2/2 (backend incl. admin frontend compile 64.1 s; storefront `next@15.5.29` ✓) |
+| HTTP integration | `test:integration:http` — all six suites | **0** — **47/47** |
+| Migrate integration | `test:integration:migrate` | **0** — **8/8** |
+
+**Total 344/344 (194 + 95 + 47 + 8) — battery unchanged, exit 0.**
+
+Notes:
+
+- The **first** HTTP attempt failed all six suites with knex pool timeouts —
+  a **local harness bug, not a product failure**: the helper set
+  `DB_HOST=127.0.0.1` (parsed from `.env`'s `DATABASE_URL`), which triggers
+  `configLoaderOverride`'s SSL branch and hangs every connection, and it
+  omitted `NODE_OPTIONS=--dns-result-order=ipv4first`. Fixed per the
+  documented procedure (roadmap §10.3: force `DB_HOST=localhost`, remove
+  `DATABASE_URL` for the runner, set ipv4first) → 47/47 on re-run.
+- Build without `NEXT_PUBLIC_BASE_URL` fails on the G11 loopback guard (the
+  recorded G16 behavior, unrelated to this change); CI's value was used.
+- Teardown verified: the runner dropped all six suite DBs (three documented
+  pre-existing leftovers untouched), no `medusa-*-integration` temp DBs
+  remain, ports 8000/9000 free.
 
 ## Override location finding (pnpm 10 vs pnpm 11)
 

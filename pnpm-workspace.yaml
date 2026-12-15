@@ -36,7 +36,29 @@ overrides:
   "uuid": ^11.1.1                        # GHSA-w5hq-g745-h8pq (moderate) — bullmq instance, CJS-load verified
   "@graphql-tools/utils": ^12.0.2        # GHSA-7mx3-vvmw-hjmv + GHSA-c4qx-w738-7hr3 (high) — 12.1.0 export surface is a strict superset of 10.11.0 (verified), replaces the earlier gated selector
   "@opentelemetry/instrumentation-pg": ^0.73.0  # GHSA-qqmp-wf37-98f9 (moderate) — peer api ^1.3.0 unchanged; otel family already carries duplicate minor lines
-  "glob@13.0.6": ^14.0.2                     # G10-F: GHSA-3g3m-2fjr-6pw4 (moderate) — only the exact Medusa pin is replaced; pulls minimatch ^11 (GHSA-g3hv-75wg-m249)
+  "glob@13.0.6": ^14.0.6                     # G10-F: GHSA-3g3m-2fjr-6pw4 (moderate) - only the exact Medusa pin is replaced; pulls minimatch ^11 (GHSA-g3hv-75wg-m249); G13 bumped 14.0.2 -> 14.0.6 for GHSA-qxr8-q827-836c
+
+  # G13 remediation 2026-12-14 - new upstream advisories (see docs/SECURITY_ADVISORIES.md
+  # "G2-G follow-up" section). Same-major/patch except react-router 7.18.2 -> 7.18.5
+  # (lockstep with react-router-dom, dashboard only) and i18next 23 -> 26 (peer range of
+  # react-i18next@13.5.0 is ">= 23.2.3", so it accepts 26; dashboard ships prebuilt dist).
+  "cross-spawn": ^7.1.1                      # GHSA-ghv9-86vm-4v8m (critical) + GHSA-m6qr-m48x-3xhh + GHSA-w3gc-668g-rf8f (high) - execa path
+  "react-router": ^7.18.5                    # GHSA-2rq8-3rm6-2w8f + GHSA-qhgm-jj2j-75wj + GHSA-x8j4-g9rr-8j87 (high) + GHSA-mjj8-rxh9-q8f5 + GHSA-7m2v-44vx-v55w + GHSA-8wpx-2pj4-ggvx (moderate) - dashboard only
+  "react-router-dom": ^7.18.5                # keep lockstep with react-router above
+  "minimatch@^11.0.0": ^11.0.8               # GHSA-cf2h-pxjq-68xw (high) + GHSA-c859-jr93-m5j4 + GHSA-hqmv-qgp3-jx75 (moderate) - glob@14 path
+  "minimatch@^10.0.0": ^11.0.8               # GHSA-c859-jr93-m5j4 on the dev typescript-estree copy (no 10.x fix published); lint is the canary
+  "js-yaml@^3.0.0": ^3.15.2                  # dev eslint tooling (all-deps audit only)
+  "js-yaml@^4.0.0": ^4.3.2                   # dev @eslint/eslintrc path (all-deps audit only)
+  "i18next": ^26.3.4                         # GHSA-6jcc-5g8w-32mx (moderate) - @medusajs/dashboard path; 3-major bump, peer accepts it, battery+build verify
+  "terser": ^5.51.3                          # GHSA-6jpm-p5cq-9q44 (moderate) - vite path
+  "protobufjs": ^7.6.6                       # GHSA-vr58-973w-rrxh (moderate) + GHSA-85hq-9rm8-3w8q (low) - OTLP grpc path
+  "glob@7.2.3": ^14.0.6                      # GHSA-c6wh-w8c3-cv3g (moderate) on the yalc path - pairs with the yalc sync-dir patch (callback API removed in glob 9+)
+
+# G13: pnpm 10.11.1 ignores package.json#pnpm.patchedDependencies (its warning names
+# the key), so this file is the live source; the package.json copy mirrors it per the
+# sync policy above.
+patchedDependencies:
+  "yalc@1.0.0-pre.53": patches/yalc@1.0.0-pre.53.patch
 
 # pnpm 11+
 allowBuilds:

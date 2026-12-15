@@ -1,0 +1,13 @@
+diff --git a/src/sync-dir.js b/src/sync-dir.js
+index b173774fda0cd0102456eac405267bc5245d377d..0ace42487e9e9b44cceccc50a6ade19f7bf15eb1 100644
+--- a/src/sync-dir.js
++++ b/src/sync-dir.js	
+@@ -59,7 +59,7 @@ if (NODE_MAJOR_VERSION >= 8 && NODE_MAJOR_VERSION < 10) {
+     Symbol.asyncIterator =
+         Symbol.asyncIterator || Symbol('Symbol.asyncIterator');
+ }
+-var globP = util_1.default.promisify(glob_1.default);
++var globMod = glob_1.default || glob_1; var globP = typeof globMod.glob === "function" ? globMod.glob : util_1.default.promisify(globMod);
+ var cache = {};
+ var makeListMap = function (list) {
+     return list.reduce(function (map, item) {

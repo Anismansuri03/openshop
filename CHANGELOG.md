@@ -143,18 +143,23 @@ README). Detailed records: `openshop-master-roadmap.md`,
 - ~~No GitHub Actions run has ever executed remotely~~ — **resolved at
   G9 (2026-11-12): run 43197912861 green, all 3 jobs
   `[RUN — GitHub Actions API]`**.
-- `pnpm audit --prod`: **22 production instances / 21 records as of
-  2026-12-14** `[RUN — exit 1]` — **1 critical (`cross-spawn`
-  GHSA-ghv9-86vm-4v8m) + 6 high + 14 moderate + 1 low (`protobufjs`)**,
-  all new upstream advisories published after the G10-F remediation
-  against unchanged pins (full table in `docs/SECURITY_ADVISORIES.md`).
-  History: 1 record as of G10-F (2026-11-09, the unfixable `deepmerge`
-  low, which has since vanished from the feed) → 3 at the G10-E re-run
-  (two moderates: `glob` GHSA-3g3m-2fjr-6pw4, `minimatch`
-  GHSA-g3hv-75wg-m249) → back to 1 at G10-F. **CI's audit step stays
-  non-blocking on branch pushes (run 49295235132 green) but is blocking
-  on release tags — any release is now blocked (docs/RELEASING.md §6);
-  remediation is dependency changes and awaits explicit approval.** `[RUN]`.
+- ~~`pnpm audit --prod`: **22 production instances / 21 records as of
+  2026-12-14** `[RUN — exit 1]`~~ — **resolved at G13 (2026-12-14): the
+  authorized overrides/bumps landed and both `pnpm audit --prod` and
+  `pnpm audit` now report 0 records, exit 0** `[RUN — "No known
+  vulnerabilities found"]`. The dated pre-remediation state is kept as
+  history: **1 critical (`cross-spawn` GHSA-ghv9-86vm-4v8m) + 6 high +
+  14 moderate + 1 low (`protobufjs`)**, all new upstream advisories
+  published after the G10-F remediation against unchanged pins (full
+  before/after tables and the yalc patch in
+  `docs/SECURITY_ADVISORIES.md`, "G13 update"). History: 1 record as of
+  G10-F (2026-11-09, the unfixable `deepmerge` low, which has since
+  vanished from the feed) → 3 at the G10-E re-run (two moderates: `glob`
+  GHSA-3g3m-2fjr-6pw4, `minimatch` GHSA-g3hv-75wg-m249) → back to 1 at
+  G10-F → 22 at the 2026-12-14 G2-G follow-up → **0 at G13**. **CI's
+  audit step stays non-blocking on branch pushes but is blocking on
+  release tags — it now passes, so the audit gate no longer blocks a
+  release (the remaining RELEASING checklist items do).** `[RUN]`
 - `@graphql-tools/utils` first-pass under-extraction on frozen install is
   **intermittent**: reproduced at G10-B (needed `--force`), **not**
   reproduced at G10-E (clean exit 0) — root cause unresolved, mitigation
