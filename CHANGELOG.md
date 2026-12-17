@@ -130,6 +130,27 @@ README). Detailed records: `openshop-master-roadmap.md`,
   the expiry proof runs entirely inside one test; 1 regression unit test
   added (218 → 219 tests). No assertion removed, no timeout raised, no
   product code changed — **committed at G9 (`9642f05`), remote run green** `[RUN: 3 green probes post-fix]`.
+- G10 (2026-12-17): store-page CLS 1.032/1.233/0.615 → ~0 and perf
+  75/75/45 → 99/99/83 — first page of hits now server-rendered via
+  `InstantSearchSSRProvider` `initialResults`; new non-client
+  `modules/store/constants.ts` fixes a value imported from a `"use client"`
+  module becoming an `undefined` client reference (`pagination.skip`
+  backend error) `[RUN: 15 LH + 15 axe runs, all exit 0]`.
+- G10: cart CLS 0.370/0.090 (+ intermittent 0.324) → **0.000 at all three
+  widths** and LCP 3.7 s → 0.7 s by removing `cart/loading.tsx` — its
+  1187 px skeleton streamed, then the 468 px real content swapped in
+  post-paint and yanked the footer 719 px `[RUN: DOM-timeline +
+  layout-shift capture, 3 confirming LH runs]`.
+- G10: PDP perf 78/75/78 → 100/100/97, LCP 5.3/6.6/4.1 s → ~1.0 s (eager
+  first-viewport images, `images.unoptimized: false` with sharp, cart page
+  `Promise.all`); axe `nested-interactive` 12 → 0 (cart dropdown
+  `PopoverButton as={Link}`) and `heading-order` 6 → 0 (accordion headers
+  `asChild` + `<h2>`) — storefront per-run violations → 0, Lighthouse a11y
+  98 → 100 `[RUN]`. Documented trade-offs (home simulated LCP vs unchanged
+  real-browser LCP ~1.0 s, intentional cart SEO 63, upstream-Medusa admin
+  findings) in `docs/G10_PERF_A11Y_EVIDENCE.md`; raw JSON in
+  `docs/G10_ARTIFACTS.zip` — **committed at G10 (`ee3fe9f`), remote run
+  green (50018465373)** `[RUN]`.
 
 ### Known issues (open at this snapshot)
 

@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-17 · **Milestone:** G10 (roadmap §2 row G10) · **Gate:** 8
 ("Storefront/admin accessible and responsive") · **Status:** PASS (local,
-storefront scope)
+storefront scope) · **Commit:** `ee3fe9f` pushed to main 2026-12-17 ·
+**Remote CI:** [run 50018465373](https://github.com/Anismansuri03/openshop/actions/runs/50018465373)
+`success`, 3/3 jobs (integration + checks 22.22.0 + checks 24)
 
 All numbers below come from recorded runs with exit codes; nothing is
 estimated. Raw Lighthouse/axe JSON for every run is preserved in
@@ -180,7 +182,10 @@ Rule-level totals (all pages combined, before → after):
 - **Automated only.** axe-core covers a ruleset, not a human accessibility
   review (keyboard walkthrough, screen readers, cognitive load). The roadmap's
   separate accessibility pass is still open.
-- **Local only.** No remote CI has run this state yet; no field/lab data from
+- **Local lab measurements.** The committed state was verified green by
+  remote CI (run 50018465373, `success`, 3/3 jobs, 2026-12-17), but CI runs
+  build/lint/test only — it does not run Lighthouse/axe, so every score here
+  remains a local-lab measurement. No field/lab data from
   real devices or real networks; Lighthouse numbers are simulated-throttling
   estimates (hence §5a's real-browser measurement for the contested LCP).
 - **Admin excluded** from the PASS — upstream Medusa findings stay visible in
