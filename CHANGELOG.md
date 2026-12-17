@@ -177,10 +177,17 @@ README). Detailed records: `openshop-master-roadmap.md`,
   G10-F (2026-11-09, the unfixable `deepmerge` low, which has since
   vanished from the feed) → 3 at the G10-E re-run (two moderates: `glob`
   GHSA-3g3m-2fjr-6pw4, `minimatch` GHSA-g3hv-75wg-m249) → back to 1 at
-  G10-F → 22 at the 2026-12-14 G2-G follow-up → **0 at G13**. **CI's
-  audit step stays non-blocking on branch pushes but is blocking on
-  release tags — it now passes, so the audit gate no longer blocks a
-  release (the remaining RELEASING checklist items do).** `[RUN]`
+  G10-F → 22 at the 2026-12-14 G2-G follow-up → **0 at G13** → **4 on
+  the 2026-12-17 re-run (1 critical `vite` GHSA-p4f5-76q4-ffq7 published
+  2026-12-16 + 3 moderate `semver` GHSA-rfgr-cjwv-66j6 instances
+  published 2026-12-15 — upstream feed drift against unchanged pins,
+  none of G13's records reappeared) → 0 again the same day (G13
+  follow-up: authorized `vite ^7.3.8` + `semver@^6.0.0`/`@^7.0.0`
+  selector overrides, full battery 344/344)** `[RUN — both audits exit
+  1 → exit 0]`. **CI's audit step stays non-blocking on branch pushes
+  but is blocking on release tags — it passes, so the audit gate no
+  longer blocks a release (the remaining RELEASING checklist items
+  do).** `[RUN]`
 - `@graphql-tools/utils` first-pass under-extraction on frozen install is
   **intermittent**: reproduced at G10-B (needed `--force`), **not**
   reproduced at G10-E (clean exit 0) — root cause unresolved, mitigation

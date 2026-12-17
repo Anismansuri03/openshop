@@ -376,6 +376,97 @@ Notes:
   pre-existing leftovers untouched), no `medusa-*-integration` temp DBs
   remain, ports 8000/9000 free.
 
+## G13 follow-up (2026-12-17): feed drift 0 → 4 → 0 (vite + semver)
+
+A fresh audit re-run on 2026-12-17 (pre-commit re-verification) reported
+**4 vulnerabilities — Severity: 3 moderate | 1 critical, exit 1** in both
+`pnpm audit --prod` and `pnpm audit`. This is **upstream advisory-feed
+drift against unchanged pins, not a code or override regression**: neither
+advisory was in the feed at G13's green run (2026-12-14) — both were
+published the following two days — and none of G13's records reappeared.
+
+### What the fresh audit reported (exact, from the captured run)
+
+| Advisory | Severity | Published | Package — paths as printed by pnpm | Patched |
+| --- | --- | --- | --- | --- |
+| [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) | critical (1 record) | 2026-12-16 | `vite` — `apps__backend > @medusajs/framework > @medusajs/types > vite` (resolved 7.3.7) | `>=7.3.8` |
+| [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) | moderate (3 records) | 2026-12-15 | `semver` — `…library > semver`, `utils > jsonwebtoken > semver` (7.x), `dir > semver` (6.x) | `>=7.8.6` / `>=6.3.2` |
+
+Total: 4 vulnerabilities, Severity: 3 moderate | 1 critical, exit 1.
+
+### What was applied (dependency changes explicitly authorized 2026-12-17)
+
+| Change | Resolved (after) | Advisory addressed |
+| --- | --- | --- |
+| override `vite: ^7.3.7` → `^7.3.8` | 7.3.8 | GHSA-p4f5-76q4-ffq7 (critical) |
+| override `semver@^6.0.0: ^6.3.2` (new selector) | 6.3.2 | GHSA-rfgr-cjwv-66j6 (moderate) — the 6.x instance |
+| override `semver@^7.0.0: ^7.8.6` (new selector) | 7.8.6 | GHSA-rfgr-cjwv-66j6 (moderate) — the two 7.x instances |
+
+Selector-scoped per major range (not a blanket `semver` override), so
+unrelated majors are untouched. Mirrored in **both** `pnpm-workspace.yaml`
+(live source) and `package.json#pnpm.overrides` (sync policy), annotated
+with the GHSA ids; `pnpm install` exit 0 (lockfile +229/−236).
+
+### Result
+
+| Metric | Before (2026-12-17, pre-fix) | After |
+| --- | --- | --- |
+| `pnpm audit --prod` | 4 vulnerabilities (1 critical / 3 moderate) — exit **1** | **0 — "No known vulnerabilities found", exit 0** |
+| `pnpm audit` (all dependencies) | 4 vulnerabilities (1 critical / 3 moderate) — exit **1** | **0 — exit 0** |
+
+Nothing was dismissed, filtered, or downgraded. Per the standing rule,
+this override change is trusted only because the fresh audits prove it
+applied — the pnpm 10.11.1 warning that `package.json#pnpm` is ignored
+still fires, and by itself proves nothing either way.
+
+### Full battery after the remediation (exact results)
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| Frozen install (CI path) | `pnpm install --frozen-lockfile` | **0** (lockfile consistent) |
+| Lint | `pnpm run lint` (turbo, both apps) | **0** — 0 errors; backend 30 + storefront 2 warnings, all pre-existing (G13's table counted the backend's 30; the storefront's 2 are the known exhaustive-deps pair) |
+| Backend types | `pnpm --filter @dtc/backend exec tsc --noEmit` | **0** |
+| Storefront types | `pnpm --filter @dtc/storefront exec tsc --noEmit` | **0** |
+| Storefront unit | `pnpm --filter @dtc/storefront test` | **0** — **95/95** (9 files) |
+| Backend unit | `pnpm --filter @dtc/backend test` | **0** — **194/194** (13 suites; run twice, exit 0 both) |
+| Production build | `pnpm run build` with CI's `NEXT_PUBLIC_BASE_URL=https://ci-build.example` | **0** — 2/2 |
+| Production audit | `pnpm audit --prod` | **0** (0 records) |
+| HTTP integration | `test:integration:http` — all six suites (roadmap §10.3 procedure) | **0** — **47/47** (515.6 s) |
+| Migrate integration | `test:integration:migrate` | **0** — **8/8** (222.1 s) |
+
+**Total 344/344 (194 + 95 + 47 + 8) — battery unchanged, exit 0.** The
+all-deps `pnpm audit` exit 0 was verified separately at remediation time
+(both audits re-run fresh then; `--prod` is also re-confirmed in the
+battery above).
+
+Notes — three **local harness** errors were hit and fixed on the way;
+none is a product failure, and all are recorded rather than smoothed:
+
+- First build attempt exited 1 on the **G11 loopback guard**: the
+  part-1 script omitted `NEXT_PUBLIC_BASE_URL` — the requirement G13's
+  own battery already documented. Re-run with CI's value → exit 0.
+- `pnpm run test:integration:http` from the **repo root** exited 1 with
+  `ERR_PNPM_NO_SCRIPT` — the script lives in `apps/backend`. Re-run from
+  there per roadmap §10.3.
+- First HTTP attempt: **46/47** — `g2-payment` test 10 ("answers 404 for
+  Stripe webhooks when Stripe is not configured") expected
+  `stripeProviders.length` **0**, received **1**, because the real
+  `STRIPE_API_KEY` from `.env` leaked into the runner environment (the
+  harness didn't blank `STRIPE_*`, which the G2-G procedure requires:
+  empty string is falsy in `medusa-config.ts`, so the official provider
+  never registers). Blanked `STRIPE_API_KEY`/`STRIPE_MODE`/
+  `STRIPE_WEBHOOK_SECRET` → **47/47** on re-run; the test's contract
+  ("No STRIPE_API_KEY exists (never has)") held all along in CI, which
+  sets no such variable.
+- The search-seed `Transaction query already complete` console noise
+  appears in passing runs too (known since G10-E, not new).
+- Six suite DBs pre-created + pre-migrated first (exit 0 each, per
+  `ci.yml`/§10.3); the runner self-drops them. Teardown [RUN]: exactly
+  the three documented pre-existing leftovers remain
+  (`openshop_sprint3_seedfail_repro_20261028`,
+  `openshop_sprint3_tax_repro_20261028`, `openshop_sprint5`), 0
+  `medusa*` temp DBs, ports 8000/9000 free.
+
 ## Override location finding (pnpm 10 vs pnpm 11)
 
 The repository pins `"packageManager": "pnpm@10.11.1"`. Discovery during this

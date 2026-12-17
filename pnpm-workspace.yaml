@@ -19,7 +19,7 @@ overrides:
   "lodash": ^4.18.0                         # GHSA-r5fr-rjxr-66jc (high) + GHSA-f23m-r3pf-42rh (moderate)
   "multer": ^2.5.0                          # GHSA-q7qp-rjg7-q26m (high)
   "source-map-js": ^1.2.2                   # GHSA-68fv-2mgg-jv7q (high)
-  "vite": ^7.3.7                            # GHSA-587h-7wmj-h5pm (high) + 3 moderate/low
+  "vite": ^7.3.8                            # GHSA-587h-7wmj-h5pm (high) + 3 moderate/low; G13-follow-up 2026-12-17: GHSA-p4f5-76q4-ffq7 (critical, dev-server RCE, published 2026-12-16) needs >= 7.3.8
   "postcss": ^8.5.23                        # GHSA-6g55-p6wh-862q + GHSA-r28c-9q8g-f849 (high) + GHSA-fxqj-rqcc-2cmp incomplete fix (>=8.5.23)
   "postcss-selector-parser": ^6.1.5         # GHSA-rj75-hqrm-r3gf (moderate)
   "ajv@^8.0.0": ^8.18.0                     # GHSA-2g4f-4pwh-qvx6 (moderate) — restrict to the 8.x line
@@ -53,6 +53,11 @@ overrides:
   "terser": ^5.51.3                          # GHSA-6jpm-p5cq-9q44 (moderate) - vite path
   "protobufjs": ^7.6.6                       # GHSA-vr58-973w-rrxh (moderate) + GHSA-85hq-9rm8-3w8q (low) - OTLP grpc path
   "glob@7.2.3": ^14.0.6                      # GHSA-c6wh-w8c3-cv3g (moderate) on the yalc path - pairs with the yalc sync-dir patch (callback API removed in glob 9+)
+
+  # G13-follow-up remediation 2026-12-17 - advisories published after G13's green audit
+  # (see docs/SECURITY_ADVISORIES.md "G13 follow-up" section); patch/minor only.
+  "semver@^6.0.0": ^6.3.2                    # GHSA-rfgr-cjwv-66j6 (moderate, ReDoS; published 2026-12-15) - configstore/make-dir path
+  "semver@^7.0.0": ^7.8.6                    # same advisory on the 7.x line - jsonwebtoken + umzug paths
 
 # G13: pnpm 10.11.1 ignores package.json#pnpm.patchedDependencies (its warning names
 # the key), so this file is the live source; the package.json copy mirrors it per the

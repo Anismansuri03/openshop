@@ -36,6 +36,9 @@ Consequences that are policy, not accident:
   [Superseded again 2026-12-17: G10 verified gate 8 -> PASS (local,
   storefront) with 15 Lighthouse + 15 axe runs at 3 widths, all exit 0;
   remaining: gate 12 UNVERIFIED, zero releases, the rest of §6.]]**
+  **[Superseded 2026-12-17: post-G13 feed drift to 4 records was
+  remediated the same day - both audits exit 0 again; blockers
+  unchanged]**
 - No tag may be cut before the remote CI verification (G9) is green.
   **[Satisfied 2026-11-12: run 43197912861 green.]**
 - Everything in §6 marked "outstanding" must be closed first.
@@ -155,7 +158,13 @@ Every item is pass/fail; a single fail stops the release.
      (2026-12-14): the authorized overrides/bumps cleared every record —
      `pnpm audit --prod` and `pnpm audit` both exit 0 with 0 records, so
      this sub-item's exit-0 requirement is now met with no acknowledgment
-     needed** (see the "G13 update" section).
+     needed** (see the "G13 update" section). **G13 follow-up
+     (2026-12-17):** the feed drifted again after G13 — 4 records (1
+     critical `vite` GHSA-p4f5-76q4-ffq7 published 2026-12-16 + 3
+     moderate `semver` GHSA-rfgr-cjwv-66j6 instances published
+     2026-12-15) → exit 1; same-day authorized selector overrides
+     (`vite ^7.3.8`, `semver@^6.0.0: ^6.3.2`, `semver@^7.0.0: ^7.8.6`)
+     → both audits exit 0 again (see the "G13 follow-up" section).
 6. **Upgrade test N→N+1** [currently NOT TESTED — single version only]:
    install previous tag, migrate, back up, upgrade, verify data intact
    (procedure in UPGRADING.md).
