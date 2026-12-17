@@ -145,11 +145,11 @@ Legend: **V** = implemented and verified this sprint (run or executed flow) · *
 
 ## 6. Performance, accessibility, SEO, i18n, mobile
 
-- **Performance [NOT RUN]:** no Lighthouse/timing measurements taken this sprint; production build completes (23 s backend / 60 s storefront) [RUN]. No claims made.
-- **Accessibility [NOT RUN as an audit]:** no automated a11y scan executed. `ROADMAP.md` already carries an accessibility pass as planned work [DOC].
-- **SEO [SRC]:** per-page metadata present (§2); sitemap/robots absent and the `next-sitemap` config is dead code; `metadataBase` falls back to `https://localhost:8000` when unset (`lib/util/env.ts:2`) [SRC].
+- **Performance [NOT RUN] → SUPERSEDED by G10 (2026-12-17) [RUN]:** Lighthouse (v13.8, simulated throttling) at 3 widths (360×740 mobile / 768×1024 tablet / 1368×768 desktop) on an isolated instance, 15 runs (home/store/pdp/cart ×3 + admin ×3), all exit 0. Before → after (perf): store 75/75/45 → **99/99/83**, pdp 78/75/78 → **100/100/97**, cart 100/71/75 → **99/99/96**, home 93/75/93 → 87/90/76 (documented trade-off: eager+preload images shift the lantern-simulated LCP to ~3.7s while real-browser LCP stays ~1.0s), admin 72/64/66 → 71/70/56 (upstream Medusa, untouched, run-to-run variance). CLS: store 1.032/1.233/0.615 → ~0; cart 0.370/0.090 (+ intermittent 0.324) → **0.000** via removing the `cart/loading.tsx` skeleton-swap race. Production build timing claim above still stands [RUN].
+- **Accessibility [NOT RUN as an audit] → SUPERSEDED by G10 (2026-12-17) [RUN]:** axe-core at the same 3 widths, 15 runs, all exit 0. Fixed: **nested-interactive 12 nodes → 0** (cart dropdown `PopoverButton as={Link}`), **heading-order 6 nodes → 0** (product-tabs + store-refinements accordion `h3`→`h2`); storefront per-run violations 1–2 → **0** and Lighthouse a11y 98 → **100** on store/pdp. Remaining rules are admin-only and upstream Medusa (color-contrast 3 nodes, label-title-only 6, landmark-one-main 3, region 15) — documented, not patched. `ROADMAP.md` accessibility pass as planned work [DOC] still stands for any human/manual review.
+- **SEO [SRC]:** per-page metadata present (§2); sitemap/robots absent and the `next-sitemap` config is dead code; `metadataBase` falls back to `https://localhost:8000` when unset (`lib/util/env.ts:2`) [SRC]. *(G10 note: cart SEO score 63 is intentional — `robots.txt` disallows `/cart` per G11.)*
 - **i18n [SRC]:** country/region routing via `[countryCode]` + middleware (URL → cf → header → default `dk`), locale header plumbing, country/language selectors. No translated UI strings, no i18n library, admin i18n stub is empty `export {}`.
-- **Mobile [NOT RUN]:** no device/emulation testing this sprint; storefront is Tailwind responsive by construction but unverified here.
+- **Mobile [NOT RUN] → SUPERSEDED by G10 (2026-12-17) [RUN]:** the same 15-run matrix includes mobile (360×740) and tablet (768×1024) emulation; all storefront pages pass with a11y 100, CLS ≈0 and no axe violations at those widths (scores above).
 
 ## 7. Backup, restoration, migration, data export, operational readiness
 

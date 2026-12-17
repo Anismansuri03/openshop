@@ -14,7 +14,8 @@ import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Thumbnail from "@modules/products/components/thumbnail"
-import { usePathname } from "next/navigation"
+import Link from "next/link"
+import { useParams, usePathname } from "next/navigation"
 import { Fragment, useEffect, useRef, useState } from "react"
 
 const CartDropdown = ({
@@ -64,6 +65,7 @@ const CartDropdown = ({
   }, [activeTimer])
 
   const pathname = usePathname()
+  const { countryCode } = useParams()
 
   // open cart dropdown when modifying the cart items, but only if we're not on the cart page
   useEffect(() => {
@@ -80,13 +82,20 @@ const CartDropdown = ({
       onMouseLeave={close}
     >
       <Popover className="relative h-full">
-          <PopoverButton className="h-full flex min-w-[48px] items-center justify-center">
-            <LocalizedClientLink
-              className="flex min-h-[48px] min-w-[48px] items-center justify-center text-[13px] text-ink hover:text-accent transition-colors duration-fast ease-lux-out"
-              href="/cart"
-              data-testid="nav-cart-link"
-            >{`Cart (${totalItems})`}</LocalizedClientLink>
-          </PopoverButton>
+        {/*
+          G10 (a11y): the cart control used to be a <button> (PopoverButton)
+          wrapping an <a> (LocalizedClientLink) - nested interactive controls,
+          flagged by axe as "serious" on every storefront page. The popover
+          button now *is* the link: Headless UI renders it as the anchor,
+          keeping aria-expanded/aria-controls and client-side navigation in
+          one control.
+        */}
+        <PopoverButton
+          as={Link}
+          href={`/${countryCode}/cart`}
+          className="h-full flex min-h-[48px] min-w-[48px] items-center justify-center text-[13px] text-ink hover:text-accent transition-colors duration-fast ease-lux-out"
+          data-testid="nav-cart-link"
+        >{`Cart (${totalItems})`}</PopoverButton>
         <Transition
           show={cartDropdownOpen}
           as={Fragment}

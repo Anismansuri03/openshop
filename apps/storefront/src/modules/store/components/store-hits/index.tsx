@@ -75,7 +75,7 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
           className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-6 gap-y-14"
           data-testid="products-list"
         >
-          {items.map((hit) =>
+          {items.map((hit, index) =>
             hit.handle ? (
               <li key={hit.objectID}>
                 <LocalizedClientLink
@@ -83,7 +83,13 @@ const StoreHits = ({ hitsPerPage, currencyCode }: StoreHitsProps) => {
                   className="group"
                 >
                   <div data-testid="product-wrapper">
-                    <Thumbnail thumbnail={hit.thumbnail} size="full" />
+                    <Thumbnail
+                      thumbnail={hit.thumbnail}
+                      size="full"
+                      // G10 (perf): first-viewport hits are the LCP
+                      // candidates once the grid is server-rendered.
+                      priority={index < 2}
+                    />
                     <div className="mt-4 flex justify-between gap-x-3">
                       <p
                         className="text-[13px] leading-5 text-ink"

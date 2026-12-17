@@ -9,10 +9,12 @@ export default async function ProductPreview({
   product,
   isFeatured,
   region: _region,
+  priority,
 }: {
   product: HttpTypes.StoreProduct
   isFeatured?: boolean
   region: HttpTypes.StoreRegion
+  priority?: boolean
 }) {
   // const pricedProduct = await listProducts({
   //   regionId: region.id,
@@ -35,6 +37,7 @@ export default async function ProductPreview({
           images={product.images}
           size="full"
           isFeatured={isFeatured}
+          priority={priority}
         />
         <div className="mt-4 flex items-baseline justify-between gap-x-4">
           <Text

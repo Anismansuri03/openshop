@@ -25,7 +25,13 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    unoptimized: true,
+    // G10 (perf): unoptimized: true served every product image as the raw
+    // S3 original (Lighthouse saw <img src="https://*.s3.*.amazonaws.com">
+    // directly), so first-viewport images cost a full-size download under
+    // throttling. Next's optimizer (sharp is bundled with Next 15) now
+    // serves resized webp/jpeg through /_next/image; remotePatterns below
+    // already allow the same hosts.
+    unoptimized: false,
     remotePatterns: [
       {
         protocol: "http",

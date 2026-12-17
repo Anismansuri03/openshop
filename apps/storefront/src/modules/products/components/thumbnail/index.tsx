@@ -11,6 +11,14 @@ type ThumbnailProps = {
   isFeatured?: boolean
   className?: string
   "data-testid"?: string
+  // G10 (perf): first-viewport thumbnails opt into eager loading +
+  // fetchpriority=high so they can become the LCP element without waiting
+  // for lazy-load discovery (Lighthouse lcp-discovery). Measured trade-off:
+  // this starts the images at ~80ms (head preload), which delays the web
+  // fonts under Lighthouse's simulated throttling; a variant with plain
+  // `loading="eager"` and no preload scored worse on home (53-63 vs 60-77),
+  // so priority is kept.
+  priority?: boolean
 }
 
 const Thumbnail: React.FC<ThumbnailProps> = ({
@@ -20,6 +28,7 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
   isFeatured,
   className,
   "data-testid": dataTestid,
+  priority,
 }) => {
   const initialImage = thumbnail || images?.[0]?.url
 
@@ -40,7 +49,7 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
       )}
       data-testid={dataTestid}
     >
-      <ImageOrPlaceholder image={initialImage} size={size} />
+      <ImageOrPlaceholder image={initialImage} size={size} priority={priority} />
     </Container>
   )
 }
@@ -48,11 +57,13 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
 const ImageOrPlaceholder = ({
   image,
   size,
-}: Pick<ThumbnailProps, "size"> & { image?: string }) => {
+  priority,
+}: Pick<ThumbnailProps, "size" | "priority"> & { image?: string }) => {
   return image ? (
     <Image
       src={image}
       alt="Thumbnail"
+      priority={priority}
       className="absolute inset-0 object-cover object-center motion-safe:transition-transform motion-safe:duration-slow motion-safe:ease-lux-out motion-safe:group-hover:scale-[1.03]"
       draggable={false}
       quality={50}

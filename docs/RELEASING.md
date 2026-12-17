@@ -31,8 +31,11 @@ Consequences that are policy, not accident:
   condition no longer triggers. Standing blockers now: the dependency audit
   (`docs/SECURITY_ADVISORIES.md`, blocking on tag refs), gates 8/12
   UNVERIFIED, zero releases. [Superseded later 2026-12-14: G13 remediated
-  the audit to 0 records / exit 0 — it no longer stands as a blocker;
-  remaining: gates 8/12 UNVERIFIED, zero releases, the rest of §6.]]**
+  the audit to 0 records / exit 0 - it no longer stands as a blocker;
+  remaining: gates 8/12 UNVERIFIED, zero releases, the rest of §6.
+  [Superseded again 2026-12-17: G10 verified gate 8 -> PASS (local,
+  storefront) with 15 Lighthouse + 15 axe runs at 3 widths, all exit 0;
+  remaining: gate 12 UNVERIFIED, zero releases, the rest of §6.]]**
 - No tag may be cut before the remote CI verification (G9) is green.
   **[Satisfied 2026-11-12: run 43197912861 green.]**
 - Everything in §6 marked "outstanding" must be closed first.

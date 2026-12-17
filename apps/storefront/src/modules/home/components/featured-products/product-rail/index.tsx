@@ -7,9 +7,13 @@ import ProductPreview from "@modules/products/components/product-preview"
 export default async function ProductRail({
   collection,
   region,
+  eager,
 }: {
   collection: HttpTypes.StoreCollection
   region: HttpTypes.StoreRegion
+  // G10 (perf): the first rail's first images sit in the first viewport on
+  // tablet/desktop, so they are the LCP candidates - load them eagerly.
+  eager?: boolean
 }) {
   const {
     response: { products: pricedProducts },
@@ -37,9 +41,14 @@ export default async function ProductRail({
       </div>
       <ul className="grid grid-cols-2 small:grid-cols-3 gap-x-6 gap-y-14 small:gap-y-20">
         {pricedProducts &&
-          pricedProducts.map((product) => (
+          pricedProducts.map((product, index) => (
             <li key={product.id}>
-              <ProductPreview product={product} region={region} isFeatured />
+              <ProductPreview
+                product={product}
+                region={region}
+                isFeatured
+                priority={Boolean(eager) && index < 2}
+              />
             </li>
           ))}
       </ul>

@@ -52,25 +52,30 @@ const Item: React.FC<AccordionItemProps> = ({
         className
       )}
     >
-      <AccordionPrimitive.Header className="px-1">
-        <div className="flex flex-col">
-          <div className="flex w-full items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Text className="text-ui-fg-subtle text-sm">{title}</Text>
+      {/* G10 (a11y): Radix's Header renders an <h3> by default, which
+          skipped h2 right after the product <h1> (axe/Lighthouse
+          heading-order). Render an <h2> instead. */}
+      <AccordionPrimitive.Header asChild>
+        <h2 className="px-1">
+          <div className="flex flex-col">
+            <div className="flex w-full items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Text className="text-ui-fg-subtle text-sm">{title}</Text>
+              </div>
+              <AccordionPrimitive.Trigger
+                aria-label={title}
+                className="flex min-h-[48px] min-w-[48px] items-center justify-center"
+              >
+                {customTrigger || <MorphingTrigger />}
+              </AccordionPrimitive.Trigger>
             </div>
-            <AccordionPrimitive.Trigger
-              aria-label={title}
-              className="flex min-h-[48px] min-w-[48px] items-center justify-center"
-            >
-              {customTrigger || <MorphingTrigger />}
-            </AccordionPrimitive.Trigger>
+            {subtitle && (
+              <Text as="span" className="mt-1 text-sm">
+                {subtitle}
+              </Text>
+            )}
           </div>
-          {subtitle && (
-            <Text as="span" className="mt-1 text-sm">
-              {subtitle}
-            </Text>
-          )}
-        </div>
+        </h2>
       </AccordionPrimitive.Header>
       <AccordionPrimitive.Content
         forceMount={forceMountContent}
